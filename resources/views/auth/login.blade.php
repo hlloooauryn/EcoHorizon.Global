@@ -1,29 +1,30 @@
 @php
-    $portalHost = strtolower(request()->getHost());
-    $portalContext = match (true) {
-        str_starts_with($portalHost, 'admin.') => [
+    $portalRole = \App\Services\PortalHostService::resolvePortalRoleForHost(request()->getHost());
+    $publicHomeUrl = \App\Services\PortalHostService::publicLandingUrl(request());
+    $portalContext = match ($portalRole) {
+        'admin' => [
             'badge' => __('Admin Control Tower'),
             'badge_class' => 'bg-sky-50 text-sky-700 border-sky-200',
             'allow_register' => false,
-            'home_url' => str_ireplace('admin.', '', request()->getSchemeAndHttpHost()) . '/',
+            'home_url' => $publicHomeUrl,
         ],
-        str_starts_with($portalHost, 'operator.') => [
+        'operator' => [
             'badge' => __('Operations Desk'),
             'badge_class' => 'bg-teal-50 text-teal-700 border-teal-200',
             'allow_register' => false,
-            'home_url' => route('home'),
+            'home_url' => $publicHomeUrl,
         ],
-        str_starts_with($portalHost, 'customer.') => [
+        'customer' => [
             'badge' => __('Customer Radar'),
             'badge_class' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
             'allow_register' => true,
-            'home_url' => route('home'),
+            'home_url' => $publicHomeUrl,
         ],
         default => [
             'badge' => __('Unified Role Sign In'),
             'badge_class' => 'bg-slate-100 text-slate-700 border-slate-200',
             'allow_register' => true,
-            'home_url' => route('home'),
+            'home_url' => $publicHomeUrl,
         ],
     };
 @endphp

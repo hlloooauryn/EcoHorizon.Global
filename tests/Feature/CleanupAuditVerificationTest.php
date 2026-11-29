@@ -53,7 +53,7 @@ class CleanupAuditVerificationTest extends TestCase
 
         $this->assertGuest();
 
-        $this->post('/login', [
+        $this->post('http://admin.localhost/login', [
             'email' => 'admin@ecohorizon.com',
             'password' => 'password',
         ])->assertSessionHasErrors('email');
@@ -390,6 +390,15 @@ class CleanupAuditVerificationTest extends TestCase
         $vercel = json_decode(file_get_contents(base_path('vercel.json')), true);
         $this->assertIsArray($vercel);
         $this->assertSame('vercel-php@0.9.0', $vercel['functions']['api/index.php']['runtime'] ?? null);
+
+        // Unauthenticated CARTO basemap URLs should auto-fallback cleanly so no "API KEY REQUIRED" watermark renders
+        config([
+            'services.maps.vector_url' => 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+            'services.maps.vector_attribution' => '&copy; CARTO &copy; OpenStreetMap',
+        ]);
+        $mapConfig = \App\Services\MapTelemetryService::frontendMapConfig();
+        $this->assertStringNotContainsString('cartocdn.com', $mapConfig['tiles']['vector']);
+        $this->assertStringContainsString('arcgisonline.com', $mapConfig['tiles']['vector']);
 
         $this->artisan('ecohorizon:ensure-admin', [
             '--name' => 'Deploy Root Admin',

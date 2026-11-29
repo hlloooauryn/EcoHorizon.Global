@@ -23,10 +23,10 @@ return [
         'tile_url' => env('MAP_TILE_URL', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
         'reference_url' => env('MAP_REFERENCE_URL', 'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'),
         'google_satellite_url' => env('MAP_GOOGLE_SATELLITE_URL', 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'),
-        'vector_url' => env('MAP_VECTOR_URL', 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'),
+        'vector_url' => env('MAP_VECTOR_URL', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'),
         'attribution' => env('MAP_ATTRIBUTION', '&copy; Esri &mdash; Earthstar Geographics'),
         'google_attribution' => env('MAP_GOOGLE_ATTRIBUTION', '&copy; Google Maps Satellite'),
-        'vector_attribution' => env('MAP_VECTOR_ATTRIBUTION', '&copy; CARTO &copy; OpenStreetMap'),
+        'vector_attribution' => env('MAP_VECTOR_ATTRIBUTION', '&copy; Esri &mdash; OpenStreetMap contributors'),
     ],
 
     'routing' => [
@@ -49,6 +49,9 @@ return [
     'portal' => [
         'subdomain_isolation' => env('PORTAL_SUBDOMAIN_ISOLATION', 'auto'),
         'root_domain' => env('PORTAL_ROOT_DOMAIN'),
+        'admin_host' => env('PORTAL_ADMIN_HOST', 'eco-horizon-admin.vercel.app'),
+        'operator_host' => env('PORTAL_OPERATOR_HOST', 'eco-horizon-operator.vercel.app'),
+        'customer_host' => env('PORTAL_CUSTOMER_HOST', 'eco-horizon-global.vercel.app'),
         'force_https' => (bool) env('PORTAL_FORCE_HTTPS', false),
     ],
 

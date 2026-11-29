@@ -7,18 +7,25 @@ use App\Models\Location;
 use App\Models\ServiceLevel;
 use App\Models\Shipment;
 use App\Models\TransportLeg;
+use App\Services\PortalHostService;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
     public function index(Request $request)
     {
-        if (str_starts_with(strtolower($request->getHost()), 'admin.')) {
-            if (auth()->check() && auth()->user()->role === 'admin') {
-                return redirect()->route('admin.dashboard');
-            }
+        $portalRole = PortalHostService::resolvePortalRoleForHost($request->getHost());
 
-            return redirect()->route('login');
+        if ($portalRole === 'admin') {
+            return auth()->check() && auth()->user()->isAdmin()
+                ? redirect()->route('admin.dashboard')
+                : redirect()->route('login');
+        }
+
+        if ($portalRole === 'operator') {
+            return auth()->check() && auth()->user()->isOperator()
+                ? redirect()->route('operator.dashboard')
+                : redirect()->route('login');
         }
 
         $stats = [

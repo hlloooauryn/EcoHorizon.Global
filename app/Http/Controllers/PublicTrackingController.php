@@ -4,12 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Models\Shipment;
 use App\Services\MapTelemetryService;
+use App\Services\PortalHostService;
 use Illuminate\Http\Request;
 
 class PublicTrackingController extends Controller
 {
     public function search(Request $request)
     {
+        if (PortalHostService::isInternalPortalHost($request->getHost())) {
+            $rawCode = strtoupper(trim((string) $request->input('tracking_number', '')));
+
+            if (auth()->check()) {
+                return redirect()->route('tracking.index', $rawCode !== '' ? ['tracking_number' => $rawCode] : []);
+            }
+
+            return redirect()->away(PortalHostService::publicLandingUrl($request) . '#track-bar');
+        }
+
         $request->validate([
             'tracking_number' => ['required', 'string', 'max:50'],
         ]);
@@ -32,9 +43,21 @@ class PublicTrackingController extends Controller
         return redirect()->route('track.show', $shipment->tracking_number);
     }
 
-    public function show(string $tracking_number)
+    public function show(Request $request, string $tracking_number)
     {
-        $shipment = Shipment::where('tracking_number', strtoupper(trim($tracking_number)))
+        $cleanTracking = strtoupper(trim($tracking_number));
+
+        if (PortalHostService::isInternalPortalHost($request->getHost())) {
+            if (auth()->check()) {
+                return redirect()->route('tracking.index', ['tracking_number' => $cleanTracking]);
+            }
+
+            return redirect()->away(
+                rtrim(PortalHostService::publicLandingUrl($request), '/') . '/track/' . urlencode($cleanTracking)
+            );
+        }
+
+        $shipment = Shipment::where('tracking_number', $cleanTracking)
             ->with([
                 'originLocation',
                 'destinationLocation',

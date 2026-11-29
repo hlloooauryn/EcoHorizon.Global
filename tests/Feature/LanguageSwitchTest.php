@@ -23,6 +23,7 @@ class LanguageSwitchTest extends TestCase
         $response->assertStatus(200);
         $this->assertEquals('en', app()->getLocale());
         $response->assertSee('Track Shipment');
+        $response->assertSee('Open Customer Portal');
     }
 
     public function test_switch_language_to_indonesian_stores_session_and_translates(): void
@@ -38,7 +39,7 @@ class LanguageSwitchTest extends TestCase
         $response->assertSee('Lacak Kargo');
         $response->assertSee('Visibilitas Multimoda Mandiri.');
         $response->assertSee('Kecerdasan Karbon Terverifikasi.');
-        $response->assertSee('Masuk ke Meja Operasional');
+        $response->assertSee('Buka Portal Pelanggan');
         $response->assertSee('Registri Jaringan');
         $response->assertSee('Pengiriman Terpantau');
     }
@@ -54,6 +55,7 @@ class LanguageSwitchTest extends TestCase
         $response->assertStatus(200);
         $this->assertEquals('en', app()->getLocale());
         $response->assertSee('Track Shipment');
+        $response->assertSee('Open Customer Portal');
     }
 
     public function test_invalid_locale_does_not_change_session(): void

@@ -289,16 +289,32 @@ class MapTelemetryService
      */
     public static function frontendMapConfig(): array
     {
+        $fallbackVectorUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+        $fallbackVectorAttribution = '&copy; Esri &mdash; OpenStreetMap contributors';
+
+        $configuredVectorUrl = (string) config('services.maps.vector_url', '');
+        $configuredVectorAttribution = (string) config('services.maps.vector_attribution', '');
+
+        // CARTO basemaps now inject "API KEY REQUIRED" watermarks on unauthenticated hosts (e.g. *.vercel.app)
+        $isUnauthenticatedCarto = $configuredVectorUrl === ''
+            || (str_contains(strtolower($configuredVectorUrl), 'basemaps.cartocdn.com')
+                && !str_contains(strtolower($configuredVectorUrl), 'api_key='));
+
+        $vectorUrl = $isUnauthenticatedCarto ? $fallbackVectorUrl : $configuredVectorUrl;
+        $vectorAttribution = $isUnauthenticatedCarto && ($configuredVectorAttribution === '' || str_contains(strtoupper($configuredVectorAttribution), 'CARTO'))
+            ? $fallbackVectorAttribution
+            : $configuredVectorAttribution;
+
         return [
             'defaultBasemap' => config('services.maps.default_basemap', 'esri_satellite'),
             'tiles' => [
                 'esri_satellite' => config('services.maps.tile_url'),
                 'esri_reference' => config('services.maps.reference_url'),
                 'google_satellite' => config('services.maps.google_satellite_url'),
-                'vector' => config('services.maps.vector_url'),
+                'vector' => $vectorUrl,
                 'attribution' => config('services.maps.attribution'),
                 'google_attribution' => config('services.maps.google_attribution'),
-                'vector_attribution' => config('services.maps.vector_attribution'),
+                'vector_attribution' => $vectorAttribution,
             ],
             'i18n' => [
                 'origin' => __('Origin'),

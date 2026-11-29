@@ -26,9 +26,7 @@
         $isCustomer = $user->isCustomer();
         $dashboardRoute = $isAdmin ? route('admin.dashboard') : ($isOperator ? route('operator.dashboard') : route('customer.dashboard'));
         $isDashboard = request()->routeIs('*.dashboard');
-        $portalHomeUrl = $isAdmin && str_starts_with(strtolower(request()->getHost()), 'admin.')
-            ? str_ireplace('admin.', '', request()->getSchemeAndHttpHost()) . '/'
-            : route('home');
+        $portalHomeUrl = \App\Services\PortalHostService::publicLandingUrl(request());
         $navActiveClass = 'bg-white text-[#0284C7] font-bold shadow-sm';
         $navInactiveClass = 'text-white/90 hover:bg-white/15 hover:text-white';
     @endphp

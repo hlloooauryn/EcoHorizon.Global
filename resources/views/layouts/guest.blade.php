@@ -21,22 +21,25 @@
 </head>
 <body class="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] font-sans antialiased selection:bg-brand-teal selection:text-white">
 
+@php
+    $guestHomeBase = rtrim(\App\Services\PortalHostService::publicLandingUrl(request()), '/');
+@endphp
     <!-- Top Navigation -->
     <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-all shadow-2xs">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
             <div class="flex items-center justify-between h-16">
-                <a href="{{ route('home') }}" class="group transition-transform hover:scale-[1.01]">
+                <a href="{{ $guestHomeBase }}/" class="group transition-transform hover:scale-[1.01]">
                     <x-logo class="h-9 w-auto" />
                 </a>
 
                 <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-                    <a href="{{ route('home') }}#track-bar" onclick="setTimeout(() => { const el = document.getElementById('tracking-search-input'); if(el) el.focus(); }, 150)" class="hover:text-brand-sky transition-colors flex items-center gap-1.5">
+                    <a href="{{ $guestHomeBase }}/#track-bar" onclick="setTimeout(() => { const el = document.getElementById('tracking-search-input'); if(el) el.focus(); }, 150)" class="hover:text-brand-sky transition-colors flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         {{ __('Track Shipment') }}
                     </a>
-                    <a href="{{ route('home') }}#multimodal" onclick="window.dispatchEvent(new CustomEvent('switch-to-modes'))" class="hover:text-brand-sky transition-colors">{{ __('Multimodal Modes') }}</a>
-                    <a href="{{ route('home') }}#multimodal" onclick="window.dispatchEvent(new CustomEvent('switch-to-sla'))" class="hover:text-brand-sky transition-colors">{{ __('Service Levels') }}</a>
-                    <a href="{{ route('home') }}#sustainability" class="hover:text-brand-emerald transition-colors flex items-center gap-1">
+                    <a href="{{ $guestHomeBase }}/#multimodal" onclick="window.dispatchEvent(new CustomEvent('switch-to-modes'))" class="hover:text-brand-sky transition-colors">{{ __('Multimodal Modes') }}</a>
+                    <a href="{{ $guestHomeBase }}/#multimodal" onclick="window.dispatchEvent(new CustomEvent('switch-to-sla'))" class="hover:text-brand-sky transition-colors">{{ __('Service Levels') }}</a>
+                    <a href="{{ $guestHomeBase }}/#sustainability" class="hover:text-brand-emerald transition-colors flex items-center gap-1">
                         <span class="w-2 h-2 rounded-full bg-brand-emerald"></span>
                         {{ __('Sustainability (CO₂e)') }}
                     </a>

@@ -75,30 +75,30 @@ class AuthenticationAndRoleTest extends TestCase
 
     public function test_login_validation_and_session_authentication()
     {
-        // 1. Admin login
-        $responseAdmin = $this->post('/login', [
+        // 1. Admin login (Admin portal)
+        $responseAdmin = $this->post('http://admin.localhost/login', [
             'email' => 'admin@ecohorizon.com',
             'password' => 'password123',
         ]);
-        $responseAdmin->assertRedirect(route('admin.dashboard'));
+        $responseAdmin->assertRedirect('http://admin.localhost/admin/dashboard');
         $this->assertAuthenticated();
 
-        // 2. Staff (Operator) login
-        $this->post('/logout');
-        $responseStaff = $this->post('/login', [
+        // 2. Staff (Operator) login (Operator portal)
+        $this->post('http://admin.localhost/logout');
+        $responseStaff = $this->post('http://operator.localhost/login', [
             'email' => 'operator@ecohorizon.com',
             'password' => 'password123',
         ]);
-        $responseStaff->assertRedirect(route('operator.dashboard'));
+        $responseStaff->assertRedirect('http://operator.localhost/operator/dashboard');
         $this->assertAuthenticated();
 
-        // 3. User (Customer) login
-        $this->post('/logout');
-        $responseUser = $this->post('/login', [
+        // 3. User (Customer) login (Landing / Customer portal)
+        $this->post('http://operator.localhost/logout');
+        $responseUser = $this->post('http://localhost/login', [
             'email' => 'customer@globalcargo.com',
             'password' => 'password123',
         ]);
-        $responseUser->assertRedirect(route('customer.dashboard'));
+        $responseUser->assertRedirect('http://localhost/customer/dashboard');
         $this->assertAuthenticated();
     }
 
