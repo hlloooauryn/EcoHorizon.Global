@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.9.0"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/build/(.*)",
+      "destination": "/build/$1"
+    },
+    {
+      "source": "/images/(.*)",
+      "destination": "/images/$1"
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/favicon.ico"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/robots.txt"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/api/index.php"
+    }
+  ],
+  "env": {
+    "APP_ENV": "production",
+    "APP_DEBUG": "false",
+    "LOG_CHANNEL": "stderr",
+    "SESSION_DRIVER": "database",
+    "CACHE_STORE": "database",
+    "PORTAL_FORCE_HTTPS": "true",
+    "PORTAL_SUBDOMAIN_ISOLATION": "auto",
+    "APP_CONFIG_CACHE": "/tmp/storage/bootstrap-config.php",
+    "APP_EVENTS_CACHE": "/tmp/storage/bootstrap-events.php",
+    "APP_PACKAGES_CACHE": "/tmp/storage/bootstrap-packages.php",
+    "APP_ROUTES_CACHE": "/tmp/storage/bootstrap-routes.php",
+    "APP_SERVICES_CACHE": "/tmp/storage/bootstrap-services.php",
+    "VIEW_COMPILED_PATH": "/tmp/storage/framework/views"
+  }
+}

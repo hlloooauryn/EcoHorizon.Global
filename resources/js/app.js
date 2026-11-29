@@ -1,16 +1,24 @@
 import './bootstrap';
 import L from 'leaflet';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { Chart, registerables } from 'chart.js';
+import Alpine from 'alpinejs';
+import { initEcoHorizonMap } from './map-engine';
 
 Chart.register(...registerables);
 
-window.L = L;
-window.Chart = Chart;
-
-// Fix standard Leaflet default marker icon paths when bundled with Vite
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
-    iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-    iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-    shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+    iconRetinaUrl: markerIcon2x,
+    iconUrl: markerIcon,
+    shadowUrl: markerShadow,
 });
+
+window.L = L;
+window.Chart = Chart;
+window.Alpine = Alpine;
+window.EcoHorizonMap = { init: initEcoHorizonMap };
+
+Alpine.start();

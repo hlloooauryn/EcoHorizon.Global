@@ -63,9 +63,9 @@ class User extends Authenticatable
     public function getRoleDisplayNameAttribute(): string
     {
         return match ($this->role) {
-            'admin' => 'Admin',
-            'operator', 'staff' => 'Staff',
-            'customer', 'user' => 'User',
+            'admin' => 'Administrator',
+            'operator', 'staff' => 'Logistics Operator',
+            'customer', 'user' => 'Customer',
             default => ucfirst($this->role),
         };
     }
@@ -88,6 +88,11 @@ class User extends Authenticatable
     public function recordedEvents(): HasMany
     {
         return $this->hasMany(TrackingEvent::class, 'recorded_by_user_id');
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class)->orderBy('created_at', 'desc');
     }
 
     public function assignedExceptions(): HasMany

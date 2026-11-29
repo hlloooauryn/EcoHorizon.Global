@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\CarbonEmissionFactor;
+use App\Models\Carrier;
 use App\Models\Location;
+use App\Models\Notification;
 use App\Models\ServiceLevel;
 use App\Models\Shipment;
 use App\Models\TrackingEvent;
@@ -12,7 +14,8 @@ use App\Models\TransportLeg;
 use App\Models\User;
 use App\Services\CarbonEmissionCalculatorService;
 use App\Services\DistanceCalculationService;
-use App\Services\ExternalWeatherService;
+use App\Services\MapTelemetryService;
+use App\Services\MultimodalRoutingService;
 use App\Services\TrackingNumberGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -70,7 +73,7 @@ class ShipmentController extends Controller
 
         $serviceLevels = ServiceLevel::where('is_active', true)->get();
         $locations = Location::orderBy('name', 'asc')->get();
-        $customers = User::where('role', 'customer')->orderBy('name', 'asc')->get();
+        $customers = User::where('role', 'customer')->orderBy('name', 'asc')->get(['id', 'name', 'company_name', 'email', 'phone']);
         $operators = User::where('role', 'operator')->orderBy('name', 'asc')->get();
         $emissionFactors = CarbonEmissionFactor::orderBy('transport_mode', 'asc')->get();
 
@@ -82,14 +85,15 @@ class ShipmentController extends Controller
         Gate::authorize('create', Shipment::class);
 
         $validated = $request->validate([
+            'shipping_tier' => ['nullable', 'string', 'in:sea,balanced,air,land'],
             'customer_user_id' => ['nullable', 'exists:users,id'],
             'assigned_operator_id' => ['nullable', 'exists:users,id'],
             'service_level_id' => ['required', 'exists:service_levels,id'],
-            'destination_type' => ['required', 'string', 'in:seaport_terminal,airport_terminal,business_warehouse,fulfillment_center'],
+            'destination_type' => ['nullable', 'string', 'in:seaport_terminal,airport_terminal,business_warehouse,fulfillment_center'],
             'origin_location_id' => ['required', 'exists:locations,id'],
             'destination_location_id' => ['required', 'exists:locations,id', 'different:origin_location_id'],
-            'sender_business_name' => ['required', 'string', 'max:255'],
-            'sender_contact_name' => ['required', 'string', 'max:255'],
+            'sender_business_name' => ['nullable', 'string', 'max:255'],
+            'sender_contact_name' => ['nullable', 'string', 'max:255'],
             'sender_phone' => ['required', 'string', 'max:50'],
             'sender_email' => ['nullable', 'email', 'max:255'],
             'sender_address' => ['required', 'string'],
@@ -106,28 +110,66 @@ class ShipmentController extends Controller
             'special_instructions' => ['nullable', 'string'],
             'eta' => ['nullable', 'date'],
 
-            // Initial Leg definition
-            'initial_leg_mode' => ['required', 'string', 'in:sea,land,air'],
-            'initial_carrier_name' => ['required', 'string', 'max:255'],
+            // Initial Leg definition (optional because auto-assigned by MultimodalRoutingService)
+            'initial_leg_mode' => ['nullable', 'string', 'in:sea,land,air'],
+            'initial_carrier_name' => ['nullable', 'string', 'max:255'],
             'initial_transport_reference' => ['nullable', 'string', 'max:255'],
             'initial_distance_km' => ['nullable', 'numeric', 'min:0'],
             'initial_emission_factor_id' => ['nullable', 'exists:carbon_emission_factors,id'],
+        ], [
+            'destination_location_id.different' => __('The destination location field and origin location must be different.'),
+            'origin_location_id.required' => __('Please select an origin facility or port.'),
+            'destination_location_id.required' => __('Please select a destination facility or port.'),
         ]);
 
         $trackingNumber = TrackingNumberGenerator::generate();
+
+        $specialInstructions = $validated['special_instructions'] ?? '';
+        if ($request->has('handling_tags') && is_array($request->input('handling_tags'))) {
+            $tagsText = '[HANDLING: ' . implode(', ', array_map('strtoupper', $request->input('handling_tags'))) . ']';
+            $specialInstructions = trim($tagsText . ' ' . $specialInstructions);
+        }
+
+        $customerAccount = !empty($validated['customer_user_id']) ? User::find($validated['customer_user_id']) : null;
+        $senderBusinessName = trim((string) ($validated['sender_business_name'] ?? ''));
+        $senderContactName = trim((string) ($validated['sender_contact_name'] ?? ''));
+        $senderEmail = $validated['sender_email'] ?? null;
+
+        if ($senderBusinessName === '') {
+            $senderBusinessName = $customerAccount
+                ? ($customerAccount->company_name ?: $customerAccount->name)
+                : __('Guest Consignment');
+        }
+        if ($senderContactName === '') {
+            $senderContactName = $customerAccount ? $customerAccount->name : __('Guest Shipper');
+        }
+        if (empty($senderEmail) && $customerAccount) {
+            $senderEmail = $customerAccount->email;
+        }
+
+        $resolvedDestinationType = $validated['destination_type'] ?? null;
+        if (empty($resolvedDestinationType)) {
+            $serviceLevelModel = ServiceLevel::find($validated['service_level_id']);
+            $destLoc = Location::find($validated['destination_location_id']);
+            if ($serviceLevelModel && in_array($serviceLevelModel->code, ['DOOR_TO_PORT', 'PORT_TO_PORT'], true)) {
+                $resolvedDestinationType = $destLoc?->type === 'airport' ? 'airport_terminal' : 'seaport_terminal';
+            } else {
+                $resolvedDestinationType = 'business_warehouse';
+            }
+        }
 
         $shipment = Shipment::create([
             'tracking_number' => $trackingNumber,
             'customer_user_id' => $validated['customer_user_id'] ?? null,
             'assigned_operator_id' => $validated['assigned_operator_id'] ?? auth()->id(),
             'service_level_id' => $validated['service_level_id'],
-            'destination_type' => $validated['destination_type'],
+            'destination_type' => $resolvedDestinationType,
             'origin_location_id' => $validated['origin_location_id'],
             'destination_location_id' => $validated['destination_location_id'],
-            'sender_business_name' => $validated['sender_business_name'],
-            'sender_contact_name' => $validated['sender_contact_name'],
+            'sender_business_name' => $senderBusinessName,
+            'sender_contact_name' => $senderContactName,
             'sender_phone' => $validated['sender_phone'],
-            'sender_email' => $validated['sender_email'] ?? null,
+            'sender_email' => $senderEmail,
             'sender_address' => $validated['sender_address'],
             'receiver_business_name' => $validated['receiver_business_name'],
             'receiver_contact_name' => $validated['receiver_contact_name'],
@@ -139,73 +181,124 @@ class ShipmentController extends Controller
             'cargo_volume_cbm' => $validated['cargo_volume_cbm'] ?? null,
             'package_count' => $validated['package_count'],
             'package_type' => $validated['package_type'],
-            'special_instructions' => $validated['special_instructions'] ?? null,
+            'special_instructions' => !empty($specialInstructions) ? $specialInstructions : null,
             'current_status' => 'BOOKED',
             'eta' => $validated['eta'] ?? null,
             'original_eta' => $validated['eta'] ?? null,
         ]);
 
-        // Determine distance for initial leg
-        $originLoc = Location::find($validated['origin_location_id']);
-        $destLoc = Location::find($validated['destination_location_id']);
-
-        $distanceKm = (float) ($validated['initial_distance_km'] ?? 0);
-        $distanceSource = 'manual_operator_override';
-
-        if ($distanceKm <= 0 && $originLoc && $destLoc) {
-            $distanceKm = DistanceCalculationService::calculate(
-                $originLoc->latitude,
-                $originLoc->longitude,
-                $destLoc->latitude,
-                $destLoc->longitude,
-                $validated['initial_leg_mode']
-            );
-            $distanceSource = 'calculated_haversine';
+        // Populate shipment items manifest (sub-item tracking)
+        if ($request->has('items') && is_array($request->input('items'))) {
+            foreach ($request->input('items') as $item) {
+                if (!empty($item['item_description'])) {
+                    $shipment->items()->create([
+                        'item_description' => $item['item_description'],
+                        'quantity' => (int) ($item['quantity'] ?? 1),
+                        'weight_kg' => (float) ($item['weight_kg'] ?? 100.0),
+                        'volume_cbm' => !empty($item['volume_cbm']) ? (float) $item['volume_cbm'] : null,
+                        'package_type' => $item['package_type'] ?? 'Box',
+                        'hs_code' => $item['hs_code'] ?? null,
+                    ]);
+                }
+            }
         }
 
-        // Create Leg 1
-        $leg = TransportLeg::create([
-            'shipment_id' => $shipment->id,
-            'sequence_number' => 1,
-            'transport_mode' => $validated['initial_leg_mode'],
-            'origin_location_id' => $validated['origin_location_id'],
-            'destination_location_id' => $validated['destination_location_id'],
-            'carrier_name' => $validated['initial_carrier_name'],
-            'transport_reference' => $validated['initial_transport_reference'] ?? null,
-            'distance_km' => $distanceKm,
-            'distance_source' => $distanceSource,
-            'emission_factor_id' => $validated['initial_emission_factor_id'] ?? null,
-            'status' => 'PENDING',
-        ]);
+        if ($shipment->items()->count() === 0) {
+            $shipment->items()->create([
+                'item_description' => $shipment->cargo_description,
+                'quantity' => $shipment->package_count,
+                'weight_kg' => $shipment->cargo_weight_tonnes * 1000,
+                'volume_cbm' => $shipment->cargo_volume_cbm,
+                'package_type' => $shipment->package_type,
+            ]);
+        }
 
-        // Recalculate emissions
-        CarbonEmissionCalculatorService::recalculateShipmentEmissions($shipment);
+        $originLoc = Location::find($validated['origin_location_id']);
+        $destLoc = Location::find($validated['destination_location_id']);
+        $shippingTier = $request->input('shipping_tier', $validated['initial_leg_mode'] ?? 'sea');
+        $fallbackMode = match ($shippingTier) {
+            'air', 'express_air' => 'air',
+            'balanced', 'land' => 'land',
+            default => 'sea',
+        };
+        $initialLegMode = $validated['initial_leg_mode'] ?? $fallbackMode;
 
-        // Record initial event
+        // Generate intelligent multimodal legs based on geography, service level, and sustainability strategy
+        $createdLegs = MultimodalRoutingService::createOptimizedLegs($shipment, $shippingTier);
+        $firstLeg = $createdLegs[0] ?? null;
+
+        // Fallback safety if no legs generated
+        if (!$firstLeg) {
+            $distanceKm = (float) ($validated['initial_distance_km'] ?? 0);
+            if ($distanceKm <= 0 && $originLoc && $destLoc) {
+                $distanceKm = DistanceCalculationService::calculate(
+                    $originLoc->latitude,
+                    $originLoc->longitude,
+                    $destLoc->latitude,
+                    $destLoc->longitude,
+                    $initialLegMode
+                );
+            }
+
+            $firstLeg = TransportLeg::create([
+                'shipment_id' => $shipment->id,
+                'sequence_number' => 1,
+                'transport_mode' => $initialLegMode,
+                'origin_location_id' => $validated['origin_location_id'],
+                'destination_location_id' => $validated['destination_location_id'],
+                'carrier_name' => $validated['initial_carrier_name'] ?: MultimodalRoutingService::resolveActiveCarrier($initialLegMode),
+                'transport_reference' => $validated['initial_transport_reference'] ?? null,
+                'distance_km' => $distanceKm,
+                'distance_source' => 'calculated_haversine',
+                'emission_factor_id' => $validated['initial_emission_factor_id'] ?? null,
+                'status' => 'PENDING',
+            ]);
+
+            CarbonEmissionCalculatorService::recalculateShipmentEmissions($shipment);
+            $createdLegs = [$firstLeg];
+        }
+
+        // Record initial event on Leg 1
         TrackingEvent::create([
             'shipment_id' => $shipment->id,
-            'transport_leg_id' => $leg->id,
+            'transport_leg_id' => $firstLeg->id,
             'event_type' => 'BOOKED',
             'status_after_event' => 'BOOKED',
             'event_time' => now(),
             'location_name' => $originLoc->name,
             'latitude' => $originLoc->latitude,
             'longitude' => $originLoc->longitude,
-            'description' => "Shipment booking confirmed with {$shipment->serviceLevel->name}. Carrier {$leg->carrier_name} assigned.",
+            'description' => "Shipment booking confirmed with {$shipment->serviceLevel->name}. Carrier {$firstLeg->carrier_name} assigned on initial leg.",
             'recorded_by_user_id' => auth()->id(),
         ]);
+
+        // Notify contracting customer with digital receipt / tracking number
+        if ($shipment->customer_user_id) {
+            Notification::create([
+                'user_id' => $shipment->customer_user_id,
+                'shipment_id' => $shipment->id,
+                'type' => 'SHIPMENT_BOOKED',
+                'title' => __('Shipment Booked: :number', ['number' => $shipment->tracking_number]),
+                'message' => __('Your shipment from :origin to :destination has been booked. Use tracking number :number to monitor progress or print your digital receipt.', [
+                    'origin' => $originLoc?->city ?? $originLoc?->name ?? 'Origin',
+                    'destination' => $destLoc?->city ?? $destLoc?->name ?? 'Destination',
+                    'number' => $shipment->tracking_number,
+                ]),
+                'is_read' => false,
+            ]);
+        }
 
         // Audit log
         AuditLog::log(
             'CREATE',
             $shipment,
-            "Created shipment {$shipment->tracking_number} ({$shipment->serviceLevel->name}) with Leg 1 ({$leg->transport_mode}).",
+            "Created shipment {$shipment->tracking_number} ({$shipment->serviceLevel->name}) with " . count($createdLegs) . " multimodal legs ({$shippingTier}).",
             null,
             $shipment->toArray()
         );
 
         return redirect()->route('shipments.show', $shipment->id)
-            ->with('success', "Shipment {$shipment->tracking_number} successfully registered and ready for dispatch.");
+            ->with('success', __('Shipment :number successfully registered and ready for dispatch.', ['number' => $shipment->tracking_number]));
     }
 
     public function show(Shipment $shipment)
@@ -223,74 +316,44 @@ class ShipmentController extends Controller
             'transportLegs.emissionFactor',
             'trackingEvents.recordedBy',
             'deliveryExceptions.assignedOperator',
+            'activeExceptions',
+            'items',
         ]);
 
         $locations = Location::orderBy('name', 'asc')->get();
         $emissionFactors = CarbonEmissionFactor::all();
         $operators = User::where('role', 'operator')->orderBy('name', 'asc')->get();
+        $carriers = Carrier::where('is_active', true)->orderBy('name', 'asc')->get();
 
-        // Weather data
-        $activeLeg = $shipment->transportLegs->where('status', 'IN_TRANSIT')->first()
-            ?? $shipment->transportLegs->where('status', 'PENDING')->first()
-            ?? $shipment->transportLegs->last();
+        $telemetry = MapTelemetryService::buildShipmentDetailTelemetry($shipment, auth()->user()->isCustomer());
+        $weatherData = $telemetry['weatherData'];
+        $mapRoute = $telemetry['mapRoute'];
+        $activeExceptions = $telemetry['activeExceptions'];
+        $mapConfig = MapTelemetryService::frontendMapConfig();
 
-        $weatherLocation = $activeLeg?->destinationLocation ?? $shipment->destinationLocation;
-        $weatherData = null;
-
-        if ($weatherLocation) {
-            $weatherData = ExternalWeatherService::getWeather(
-                $weatherLocation->latitude,
-                $weatherLocation->longitude
-            );
-            $weatherData['location_name'] = $weatherLocation->name;
-            $weatherData['city'] = $weatherLocation->city;
-        }
-
-        // Map payload
-        $mapRoute = [];
-        foreach ($shipment->transportLegs as $leg) {
-            if ($leg->originLocation && $leg->destinationLocation) {
-                $mapRoute[] = [
-                    'sequence' => $leg->sequence_number,
-                    'mode' => $leg->transport_mode,
-                    'carrier' => $leg->carrier_name,
-                    'reference' => $leg->transport_reference,
-                    'status' => $leg->status,
-                    'distance_km' => $leg->distance_km,
-                    'origin' => [
-                        'name' => $leg->originLocation->name,
-                        'type' => $leg->originLocation->type,
-                        'lat' => $leg->originLocation->latitude,
-                        'lon' => $leg->originLocation->longitude,
-                    ],
-                    'destination' => [
-                        'name' => $leg->destinationLocation->name,
-                        'type' => $leg->destinationLocation->type,
-                        'lat' => $leg->destinationLocation->latitude,
-                        'lon' => $leg->destinationLocation->longitude,
-                    ],
-                ];
-            }
-        }
-
-        return view('shipments.show', compact('shipment', 'locations', 'emissionFactors', 'operators', 'weatherData', 'mapRoute'));
+        return view('shipments.show', compact('shipment', 'locations', 'emissionFactors', 'operators', 'carriers', 'weatherData', 'mapRoute', 'activeExceptions', 'mapConfig'));
     }
 
     public function edit(Shipment $shipment)
     {
         Gate::authorize('update', $shipment);
 
-        $serviceLevels = ServiceLevel::where('is_active', true)->get();
-        $locations = Location::orderBy('name', 'asc')->get();
-        $customers = User::where('role', 'customer')->get();
-        $operators = User::where('role', 'operator')->get();
+        if ($shipment->isDelivered() || $shipment->current_status === 'CANCELLED') {
+            return redirect()->route('shipments.show', $shipment->id)
+                ->with('error', __('Delivered or cancelled shipments cannot be edited.'));
+        }
 
-        return view('shipments.edit', compact('shipment', 'serviceLevels', 'locations', 'customers', 'operators'));
+        return view('shipments.edit', compact('shipment'));
     }
 
     public function update(Request $request, Shipment $shipment)
     {
         Gate::authorize('update', $shipment);
+
+        if ($shipment->isDelivered() || $shipment->current_status === 'CANCELLED') {
+            return redirect()->route('shipments.show', $shipment->id)
+                ->with('error', __('Delivered or cancelled shipments cannot be edited.'));
+        }
 
         $validated = $request->validate([
             'customer_user_id' => ['nullable', 'exists:users,id'],
@@ -323,7 +386,7 @@ class ShipmentController extends Controller
         );
 
         return redirect()->route('shipments.show', $shipment->id)
-            ->with('success', "Shipment {$shipment->tracking_number} updated successfully.");
+            ->with('success', __('Shipment :number updated successfully.', ['number' => $shipment->tracking_number]));
     }
 
     public function destroy(Shipment $shipment)
@@ -345,7 +408,7 @@ class ShipmentController extends Controller
         ]);
 
         return redirect()->route('shipments.index')
-            ->with('success', "Shipment {$tracking} was soft-deleted.");
+            ->with('success', __('Shipment :number was deleted.', ['number' => $tracking]));
     }
 }
 

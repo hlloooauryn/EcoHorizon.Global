@@ -38,7 +38,7 @@ class DistanceCalculationService
         // Apply realistic routing curvature factors based on mode
         $multiplier = match ($mode) {
             'sea' => 1.35, // Nautical waterways bypass land masses
-            'land' => 1.25, // Road/rail topography and highway networks
+            'land' => 1.25, // Road topography and highway networks
             'air' => 1.05, // Direct airways
             default => 1.0,
         };

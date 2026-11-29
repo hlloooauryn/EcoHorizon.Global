@@ -60,7 +60,7 @@
                         <div class="flex-1">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold uppercase tracking-wider">
-                                    {{ __(ucfirst(str_replace('_', ' ', $exception->category))) }} &bull; {{ __('Severity:') }} {{ __(strtoupper($exception->severity)) }}
+                                    {{ __($exception->humanCategoryLabel()) }} &bull; {{ __('Severity:') }} {{ __(strtoupper($exception->severity)) }}
                                 </span>
                                 <span class="text-xs opacity-75">{{ $exception->created_at->diffForHumans() }}</span>
                             </div>
@@ -104,8 +104,13 @@
                 <div class="text-base sm:text-lg font-bold text-brand-sky">
                     {{ __($shipment->serviceLevel->name) }}
                 </div>
-                <div class="text-xs text-slate-500 mt-0.5 capitalize">
-                    {{ __('Destination:') }} {{ __(str_replace('_', ' ', $shipment->destination_type)) }}
+                <div class="text-xs text-slate-500 mt-0.5">
+                    {{ __('Destination:') }} {{ __([
+                        'business_warehouse' => 'Business Warehouse (B2B)',
+                        'fulfillment_center' => 'Fulfillment Center',
+                        'seaport_terminal' => 'Seaport Container Terminal',
+                        'airport_terminal' => 'Airport Cargo Terminal',
+                    ][$shipment->destination_type] ?? ucwords(str_replace('_', ' ', (string) $shipment->destination_type))) }}
                 </div>
             </div>
 
@@ -135,6 +140,29 @@
             </div>
         </div>
 
+        <!-- Special Handling & Manifest Information -->
+        @php
+            $instructionsUpper = strtoupper($shipment->special_instructions ?? '');
+            $hasAnyHandling = str_contains($instructionsUpper, 'FRAGILE') || str_contains($instructionsUpper, 'PECAH BELAH')
+                || str_contains($instructionsUpper, 'KEEP_DRY') || str_contains($instructionsUpper, 'KEEP DRY') || str_contains($instructionsUpper, 'JANGAN BASAH')
+                || str_contains($instructionsUpper, 'THIS_WAY_UP') || str_contains($instructionsUpper, 'THIS WAY UP') || str_contains($instructionsUpper, 'JANGAN DIBALIK')
+                || str_contains($instructionsUpper, 'TEMPERATURE') || str_contains($instructionsUpper, 'SUHU')
+                || str_contains($instructionsUpper, 'DO_NOT_STACK') || str_contains($instructionsUpper, 'JANGAN DITUMPUK')
+                || trim((string) preg_replace('/\[HANDLING:.*?\]/', '', (string) $shipment->special_instructions)) !== '';
+            $hasItems = $shipment->relationLoaded('items') && $shipment->items->isNotEmpty();
+        @endphp
+
+        @if($hasAnyHandling || $hasItems)
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-12 gap-4">
+                @if($hasAnyHandling)
+                    <x-handling-precautions :instructions="$shipment->special_instructions" class="{{ $hasItems ? 'md:col-span-5' : 'md:col-span-12' }}" />
+                @endif
+                @if($hasItems)
+                    <x-cargo-manifest :shipment="$shipment" class="{{ $hasAnyHandling ? 'md:col-span-7' : 'md:col-span-12' }}" />
+                @endif
+            </div>
+        @endif
+
         <!-- Interactive Map Section -->
         <div class="mt-8 bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs">
             <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
@@ -142,75 +170,17 @@
                     <svg class="w-5 h-5 text-brand-sky" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
                     <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">{{ __('Multimodal Journey Route Map') }}</h2>
                 </div>
-                <!-- Sleek Minimalist Legend (Hover Tooltips) -->
-                <div class="bg-white border border-slate-200/90 px-3 py-1.5 rounded-full flex items-center gap-2.5 text-xs shadow-2xs">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 pl-0.5">{{ __('Legend') }}</span>
-                    <div class="h-3.5 w-px bg-slate-200"></div>
-                    <div class="flex items-center gap-2">
-                        <!-- Red: Exception / Delayed -->
-                        <div class="group relative w-3.5 h-3.5 rounded-full bg-[#EF4444] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                             title="{{ __('Exception / Delayed') }}">
-                            <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                    {!! __('Red • ⚠️ Exception / Delayed') !!}
-                                </span>
-                                <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                            </span>
-                        </div>
-
-                        <!-- Pink: Air Cargo -->
-                        <div class="group relative w-3.5 h-3.5 rounded-full bg-[#EC4899] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                             title="{{ __('Air Cargo') }}">
-                            <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                    {!! __('Pink • ✈️ Air Cargo') !!}
-                                </span>
-                                <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                            </span>
-                        </div>
-
-                        <!-- Blue: Sea Freight -->
-                        <div class="group relative w-3.5 h-3.5 rounded-full bg-[#0284C7] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                             title="{{ __('Sea Freight') }}">
-                            <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                    {!! __('Blue • ⚓ Sea Freight') !!}
-                                </span>
-                                <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                            </span>
-                        </div>
-
-                        <!-- Orange: Land Transit -->
-                        <div class="group relative w-3.5 h-3.5 rounded-full bg-[#F59E0B] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                             title="{{ __('Land Transit') }}">
-                            <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                    {!! __('Orange • 🚛 Land Transit') !!}
-                                </span>
-                                <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                            </span>
-                        </div>
-
-                        <!-- Green: Delivered -->
-                        <div class="group relative w-3.5 h-3.5 rounded-full bg-[#10B981] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                             title="{{ __('Delivered') }}">
-                            <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                    {!! __('Green • ✓ Delivered') !!}
-                                </span>
-                                <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                            </span>
-                        </div>
-                    </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window._pubTrackingMap?.fitWorld()" class="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition-colors">
+                        {{ __('Entire World') }}
+                    </button>
+                    <button type="button" onclick="window._pubTrackingMap?.fitAll()" class="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-brand-sky border border-sky-200 shadow-2xs transition-colors">
+                        {{ __('Focus Route') }}
+                    </button>
                 </div>
             </div>
 
-            <!-- Leaflet Container -->
-            <div id="shipmentMap" class="w-full h-96 sm:h-[460px] bg-slate-100 relative"></div>
-            <div class="px-6 py-2.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
-                <span>{!! __('Map Data © OpenStreetMap contributors • Interactive Leaflet Navigation') !!}</span>
-                <span>{{ __('Coordinates & corridor paths are estimated based on recorded port waypoints and hubs') }}</span>
-            </div>
+            <x-corridor-map mapId="shipmentMap" heightClass="h-96 sm:h-[480px]" prefix="pubMap" />
         </div>
 
         <!-- 2-Columns Grid: Journey Milestones & Live Weather / Proof -->
@@ -267,7 +237,7 @@
                                     </div>
                                     <div>
                                         <span class="block text-[10px] text-slate-400 uppercase">{{ __('Schedule') }}</span>
-                                        <span class="font-medium text-slate-700">{{ $leg->estimated_arrival ? $leg->estimated_arrival->format('M d, H:i') : 'TBD' }}</span>
+                                        <span class="font-medium text-slate-700">{{ $leg->estimated_arrival ? $leg->estimated_arrival->format('M d, H:i') . ' UTC' : __('TBD') }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -328,27 +298,27 @@
 
                 <!-- Live Weather Card (Open-Meteo Integration) -->
                 @if($weatherData)
-                    <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 rounded-2xl shadow-md border border-slate-700">
+                    <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white p-6 rounded-2xl shadow-md border border-white/20">
                         <div class="flex items-center justify-between mb-4">
-                            <span class="text-xs font-semibold text-brand-teal uppercase tracking-wider flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-brand-emerald animate-pulse"></span>
+                            <span class="text-xs font-semibold text-sky-100 uppercase tracking-wider flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
                                 {{ __('Live Weather Radar') }}
                             </span>
-                            <span class="text-[10px] text-slate-400 font-mono">{{ $weatherData['source'] }}</span>
+                            <span class="text-[10px] text-sky-100/85 font-mono">{{ $weatherData['source'] }}</span>
                         </div>
 
                         <div class="flex items-center justify-between">
                             <div>
-                                <div class="text-2xl font-bold">{{ $weatherData['temperature_c'] }}&deg;C</div>
-                                <div class="text-xs text-slate-300 font-medium">{{ __($weatherData['condition']) }}</div>
+                                <div class="text-2xl font-bold text-white">{{ $weatherData['temperature_c'] }}&deg;C</div>
+                                <div class="text-xs text-sky-50 font-medium">{{ __($weatherData['condition']) }}</div>
                             </div>
-                            <div class="text-right text-xs text-slate-300">
+                            <div class="text-right text-xs text-sky-50">
                                 <div>{{ __('Wind:') }} {{ $weatherData['wind_speed_kmh'] }} km/h</div>
-                                <div class="mt-0.5 text-[11px] text-slate-400">{{ $weatherData['location_name'] }}</div>
+                                <div class="mt-0.5 text-[11px] text-sky-100/85">{{ $weatherData['location_name'] }}</div>
                             </div>
                         </div>
 
-                        <div class="mt-4 pt-3 border-t border-slate-700/80 text-xs {{ $weatherData['is_adverse'] ? 'text-amber-300 font-semibold' : 'text-emerald-300' }}">
+                        <div class="mt-4 pt-3 border-t border-white/20 text-xs {{ $weatherData['is_adverse'] ? 'text-amber-200 font-semibold' : 'text-emerald-100' }}">
                             {{ __($weatherData['disruption_risk']) }}
                         </div>
                     </div>
@@ -417,164 +387,32 @@
         </div>
     </div>
 
-    <!-- Leaflet Map Script -->
+    <!-- Unified EcoHorizon Map Script -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            if (typeof L === 'undefined') return;
-
-            const mapData = @json($mapRoute);
-            if (!mapData || mapData.length === 0) return;
-
-            const map = L.map('shipmentMap', {
-                dragging: true,
-                scrollWheelZoom: false, // Page scrolls freely when mouse is over map
-                touchZoom: true,
-                doubleClickZoom: true,
-                boxZoom: true,
-                zoomControl: true,
-                minZoom: 1, // Allow full world zoom out
-                maxBounds: [[-85.06, -180], [85.06, 180]],
-                maxBoundsViscosity: 0.1,
-            }).setView([mapData[0].origin.lat, mapData[0].origin.lon], 4);
-
-            // Colorful Standard OpenStreetMap Tile Layer
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 18,
-                minZoom: 1,
-                noWrap: true,
-                bounds: [[-85.06, -180], [85.06, 180]],
-                attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
-
-            // Ctrl + Scroll Wheel to zoom; without Ctrl page scroll remains natural
-            const trackingMapEl = document.getElementById('shipmentMap');
-            if (trackingMapEl) {
-                trackingMapEl.addEventListener('wheel', function (e) {
-                    if (e.ctrlKey || e.metaKey) {
-                        e.preventDefault();
-                        if (e.deltaY < 0) {
-                            map.zoomIn();
-                        } else {
-                            map.zoomOut();
-                        }
-                    }
-                }, { passive: false });
-            }
-
-            const isShipmentDelayed = @json($shipment->isDelayed() || $shipment->hasCriticalException());
-            const isShipmentDelivered = @json($shipment->isDelivered());
-
-            // Custom SVG Teardrop Pin Marker Generator with Modal Icon (📍)
-            function createModePinIcon(colorHex, type, isOrigin) {
-                let innerSvg = '';
-                if (isOrigin) {
-                    innerSvg = `<circle cx="12" cy="11" r="4.2" fill="#FFFFFF"/>`;
-                } else if (type === 'delayed' || type === 'exception') {
-                    innerSvg = `
-                        <path d="M12 6V11.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                        <circle cx="12" cy="15.2" r="1.3" fill="#FFFFFF"/>
-                    `;
-                } else if (type === 'delivered') {
-                    innerSvg = `
-                        <path d="M7.5 11.5L10.5 14.5L16.5 8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                    `;
-                } else if (type === 'air') {
-                    innerSvg = `
-                        <path d="M12 3.8C11.4 3.8 11.1 4.2 11.1 4.8V8.6L3.8 12.2V13.8L11.1 12.4V15.6L8.4 17.3V18.6L12 17.7L15.6 18.6V17.3L12.9 15.6V12.4L20.2 13.8V12.2L12.9 8.6V4.8C12.9 4.2 12.6 3.8 12 3.8Z" fill="#FFFFFF"/>
-                    `;
-                } else if (type === 'land') {
-                    innerSvg = `
-                        <path d="M6.5 9H13V14H6.5V9ZM13 10.5H15.5L17.5 12.5V14H13V10.5Z" fill="#FFFFFF"/>
-                        <circle cx="8.5" cy="14.5" r="1.4" fill="#FFFFFF"/>
-                        <circle cx="15.5" cy="14.5" r="1.4" fill="#FFFFFF"/>
-                    `;
-                } else {
-                    // Sea / Anchor
-                    innerSvg = `
-                        <path d="M12 6A1.5 1.5 0 1012 9A1.5 1.5 0 0012 6ZM12 9V15M9 11H15M7 13C7.5 15.5 9.5 16.5 12 16.5C14.5 16.5 16.5 15.5 17 13" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                    `;
-                }
-
-                return L.divIcon({
-                    className: 'custom-mode-pin',
-                    html: `
-                        <div style="position: relative; width: 28px; height: 36px; transform: translate(-50%, -100%); cursor: pointer; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.38));">
-                            <svg width="28" height="36" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M12 0C5.37258 0 0 5.37258 0 12C0 19.5 12 32 12 32C12 32 24 19.5 24 12C24 5.37258 18.6274 0 12 0Z" fill="${colorHex}" stroke="#FFFFFF" stroke-width="1.4"/>
-                                ${innerSvg}
-                            </svg>
-                        </div>
-                    `,
-                    iconSize: [0, 0],
-                    iconAnchor: [0, 0],
-                    popupAnchor: [0, -34]
-                });
-            }
-
-            const bounds = [];
-
-            mapData.forEach(function (leg, idx) {
-                const originCoords = [leg.origin.lat, leg.origin.lon];
-                const destCoords = [leg.destination.lat, leg.destination.lon];
-                const isLastLeg = (idx === mapData.length - 1);
-                const isLegCompleted = leg.status === 'COMPLETED' || isShipmentDelivered;
-
-                bounds.push(originCoords);
-                bounds.push(destCoords);
-
-                let lineColor = '#0284C7';
-                let pinType = 'sea';
-                let pinColor = '#0284C7';
-                let dashArray = '6, 6';
-
-                if (isShipmentDelayed && isLastLeg) {
-                    lineColor = '#EF4444'; // Red
-                    pinType = 'delayed';
-                    pinColor = '#EF4444';
-                    dashArray = null;
-                } else if (isLegCompleted) {
-                    lineColor = '#10B981'; // Green
-                    pinType = 'delivered';
-                    pinColor = '#10B981';
-                    dashArray = null;
-                } else if (leg.mode === 'air') {
-                    lineColor = '#EC4899'; // Pink
-                    pinType = 'air';
-                    pinColor = '#EC4899';
-                    dashArray = '6, 6';
-                } else if (leg.mode === 'land') {
-                    lineColor = '#F59E0B'; // Orange
-                    pinType = 'land';
-                    pinColor = '#F59E0B';
-                    dashArray = '6, 6';
-                } else {
-                    lineColor = '#0284C7'; // Blue
-                    pinType = 'sea';
-                    pinColor = '#0284C7';
-                    dashArray = '6, 6';
-                }
-
-                // Origin Marker (Teardrop with Dot)
-                L.marker(originCoords, {
-                    icon: createModePinIcon(lineColor, pinType, true)
-                }).bindPopup('<b>' + leg.origin.name + '</b><br>Origin: ' + leg.origin.type).addTo(map);
-
-                // Destination Marker (Teardrop with Modal Icon)
-                L.marker(destCoords, {
-                    icon: createModePinIcon(pinColor, pinType, false)
-                }).bindPopup('<b>' + leg.destination.name + '</b><br>Destination: ' + leg.destination.type + (isLastLeg && isShipmentDelivered ? '<br><span style="color:#10B981;font-weight:bold;">Delivered</span>' : '')).addTo(map);
-
-                L.polyline([originCoords, destCoords], { color: lineColor, weight: 3.5, opacity: 0.88, dashArray: dashArray })
-                    .bindPopup('<b>Leg ' + leg.sequence + ' (' + leg.mode.toUpperCase() + ')</b><br>' + leg.carrier + ' &bull; ' + leg.distance_km + ' km')
-                    .addTo(map);
+            if (!window.EcoHorizonMap) return;
+            window._pubTrackingMap = window.EcoHorizonMap.init({
+                elementId: 'shipmentMap',
+                mode: 'single',
+                data: @json($mapRoute),
+                mapConfig: @json($mapConfig),
+                isShipmentDelayed: @json($shipment->isDelayed() || $shipment->hasCriticalException()),
+                isShipmentDelivered: @json($shipment->isDelivered()),
+                activeExceptions: @json($activeExceptions),
+                tileButtons: {
+                    esri_satellite: 'pubMap_btnEsri',
+                    google_satellite: 'pubMap_btnGoogle',
+                    vector: 'pubMap_btnVector',
+                },
             });
 
-            if (bounds.length > 0) {
-                map.fitBounds(bounds, { padding: [50, 50], maxZoom: 6 });
-                if (map.getZoom() < 1) {
-                    map.setZoom(1);
-                }
-            }
+            Object.entries({
+                esri_satellite: 'pubMap_btnEsri',
+                google_satellite: 'pubMap_btnGoogle',
+                vector: 'pubMap_btnVector',
+            }).forEach(([key, btnId]) => {
+                document.getElementById(btnId)?.addEventListener('click', () => window._pubTrackingMap?.switchTile(key));
+            });
         });
     </script>
 </x-guest-layout>

@@ -36,11 +36,11 @@ class LanguageSwitchTest extends TestCase
         $response->assertStatus(200);
         $this->assertEquals('id', app()->getLocale());
         $response->assertSee('Lacak Kargo');
-        $response->assertSee('Moda Multimoda');
-        $response->assertSee('Perjalanan Kargo Anda,');
-        $response->assertSee('Terhubung Nyata.');
+        $response->assertSee('Visibilitas Multimoda Mandiri.');
+        $response->assertSee('Kecerdasan Karbon Terverifikasi.');
+        $response->assertSee('Masuk ke Meja Operasional');
+        $response->assertSee('Registri Jaringan');
         $response->assertSee('Pengiriman Terpantau');
-        $response->assertSee('Infrastruktur Kargo Multimoda');
     }
 
     public function test_switch_language_to_english(): void
@@ -75,14 +75,16 @@ class LanguageSwitchTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertEquals('id', app()->getLocale());
-        $response->assertSee('Dasbor');
-        $response->assertSee('Pengiriman');
-        $response->assertSee('Pelacakan');
-        $response->assertSee('Kendala &amp; Pengecualian', false);
+        $response->assertSee('Menara Kontrol');
+        $response->assertSee('Semua Kargo');
+        $response->assertSee('Pelacakan Langsung');
+        $response->assertSee('Kendala Kritis Aktif');
+        $response->assertSee('Master Pengangkut');
+        $response->assertSee('Master Lokasi');
         $response->assertSee('Faktor Emisi');
         $response->assertSee('Keluar');
-        $response->assertSee('Pusat Komando Visibilitas Global');
-        $response->assertSee('Total Kargo');
+        $response->assertSee('Ringkasan Eksekutif Sistem');
+        $response->assertSee('Total Pengiriman');
         $response->assertSee('Dalam Perjalanan');
         $response->assertSee('Terkirim');
     }
@@ -108,10 +110,20 @@ class LanguageSwitchTest extends TestCase
     public function test_internal_tracking_console_translates_in_indonesian(): void
     {
         $admin = User::where('role', 'admin')->first();
+        $shipment = \App\Models\Shipment::first();
 
-        $response = $this->actingAs($admin)
+        // 1. Clean slate without query
+        $cleanResponse = $this->actingAs($admin)
             ->withSession(['locale' => 'id'])
             ->get('/tracking');
+        $cleanResponse->assertStatus(200);
+        $this->assertEquals('id', app()->getLocale());
+        $cleanResponse->assertSee('Konsol Telemetri Pengiriman Kargo Mandiri');
+
+        // 2. Active tracked shipment with map & telemetry
+        $response = $this->actingAs($admin)
+            ->withSession(['locale' => 'id'])
+            ->get('/tracking/' . $shipment->tracking_number);
 
         $response->assertStatus(200);
         $this->assertEquals('id', app()->getLocale());
@@ -124,11 +136,11 @@ class LanguageSwitchTest extends TestCase
         $response->assertSee('Sensor Atmosfer Terminal');
         $response->assertSee('Segmen Transit Multimoda');
         $response->assertSee('Pihak Komersial');
-        $response->assertSee('Pesanan Dipesan');
-        $response->assertSee('Penjemputan di Asal');
-        $response->assertSee('Transit Koridor');
-        $response->assertSee('Pemeriksaan Pelabuhan / Bea Cukai');
-        $response->assertSee('Serah Terima Akhir');
+        $response->assertSee('Dibuat');
+        $response->assertSee('Dipesan');
+        $response->assertSee('Dijemput');
+        $response->assertSee('Dalam Perjalanan');
+        $response->assertSee('Terkirim');
     }
 
     public function test_sustainability_analytics_translates_in_indonesian(): void
@@ -151,7 +163,7 @@ class LanguageSwitchTest extends TestCase
     public function test_public_tracking_translates_in_indonesian(): void
     {
         $response = $this->withSession(['locale' => 'id'])
-            ->get('/track/EHG-20261029-JKTMUC');
+            ->get('/track/EHG-20261110-JKTRTM');
 
         $response->assertStatus(200);
         $this->assertEquals('id', app()->getLocale());

@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\DeliveryException;
 use App\Models\Shipment;
 use App\Models\TrackingEvent;
+use App\Models\TransportLeg;
+use App\Services\MapTelemetryService;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        // 1. Actionable Queues
         $upcomingArrivals = Shipment::with(['originLocation', 'destinationLocation', 'serviceLevel'])
             ->whereIn('current_status', ['IN_TRANSIT', 'OUT_FOR_DELIVERY'])
             ->whereNotNull('eta')
@@ -20,11 +21,14 @@ class DashboardController extends Controller
             ->get();
 
         $delayedShipments = Shipment::with(['originLocation', 'destinationLocation', 'serviceLevel'])
-            ->where('current_status', 'DELAYED')
-            ->orWhere(function ($q) {
-                $q->whereIn('current_status', ['IN_TRANSIT', 'PICKED_UP'])
-                  ->whereNotNull('eta')
-                  ->where('eta', '<', now());
+            ->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
+            ->where(function ($q) {
+                $q->whereIn('current_status', ['DELAYED', 'DELIVERY_EXCEPTION', 'CRITICAL_EXCEPTION'])
+                  ->orWhere(function ($sub) {
+                      $sub->whereIn('current_status', ['IN_TRANSIT', 'PICKED_UP'])
+                          ->whereNotNull('eta')
+                          ->where('eta', '<', now());
+                  });
             })
             ->get();
 
@@ -32,6 +36,7 @@ class DashboardController extends Controller
             ->whereIn('current_status', ['AWAITING_CUSTOMER_PICKUP', 'ARRIVED_AT_DESTINATION_TERMINAL'])
             ->get();
 
+        $openExceptionsCount = DeliveryException::where('is_resolved', false)->count();
         $activeExceptions = DeliveryException::with(['shipment', 'transportLeg'])
             ->where('is_resolved', false)
             ->orderByRaw("CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END")
@@ -52,67 +57,61 @@ class DashboardController extends Controller
         $inTransit = Shipment::whereIn('current_status', ['IN_TRANSIT', 'PICKED_UP', 'OUT_FOR_DELIVERY'])->count();
         $delivered = Shipment::where('current_status', 'DELIVERED')->count();
         $delayedCount = $delayedShipments->count();
-        $openExceptions = $activeExceptions->count();
+        $onTimeCount = max(0, $totalShipments - $delayedCount);
+        $onTimeRate = $totalShipments > 0 ? round(($onTimeCount / $totalShipments) * 100, 1) : 100.0;
 
         $stats = [
             'total_shipments' => $totalShipments,
             'in_transit' => $inTransit,
             'delivered' => $delivered,
             'delayed' => $delayedCount,
-            'critical_exceptions' => $openExceptions,
-            'open_exceptions' => $openExceptions,
+            'critical_exceptions' => $openExceptionsCount,
+            'open_exceptions' => $openExceptionsCount,
+            'on_time_rate' => $onTimeRate,
+            'total_cargo_tonnes' => (float) Shipment::sum('cargo_weight_tonnes'),
+            'total_distance_km' => (float) Shipment::sum('total_distance_km'),
+            'total_co2e_tonnes' => round((float) Shipment::sum('total_estimated_co2e_kg') / 1000, 2),
         ];
 
-        // Carrier Delay Rates
-        $carrierStats = [
-            ['name' => 'FastShip / Maersk', 'rate' => 22, 'color' => '#0284C7'],
-            ['name' => 'CargoPro / DHL', 'rate' => 36, 'color' => '#14B8A6'],
-            ['name' => 'Logistics Partners', 'rate' => 42, 'color' => '#F59E0B'],
-        ];
-
-        // Map Routes Data
-        $mapShipments = Shipment::with(['originLocation', 'destinationLocation', 'transportLegs.originLocation', 'transportLegs.destinationLocation'])
-            ->whereNotIn('current_status', ['CANCELLED'])
+        // Real carrier disruption/delay rates derived dynamically from DB legs
+        $colors = ['#0284C7', '#14B8A6', '#F59E0B', '#6366F1', '#10B981'];
+        $carrierStats = TransportLeg::with('shipment:id,current_status,eta')
             ->get()
-            ->map(function ($s) {
+            ->groupBy('carrier_name')
+            ->map(function ($legs, $carrierName) {
+                $total = $legs->count();
+                $delayedLegs = $legs->filter(fn($leg) => $leg->shipment && $leg->shipment->isDelayed())->count();
+                $delayRate = $total > 0 ? round(($delayedLegs / $total) * 100, 1) : 0.0;
+
                 return [
-                    'tracking_number' => $s->tracking_number,
-                    'status' => $s->current_status,
-                    'origin' => [
-                        'name' => $s->originLocation->name,
-                        'city' => $s->originLocation->city,
-                        'lat' => (float) $s->originLocation->latitude,
-                        'lon' => (float) $s->originLocation->longitude,
-                    ],
-                    'destination' => [
-                        'name' => $s->destinationLocation->name,
-                        'city' => $s->destinationLocation->city,
-                        'lat' => (float) $s->destinationLocation->latitude,
-                        'lon' => (float) $s->destinationLocation->longitude,
-                    ],
-                    'carrier' => $s->transportLegs->first()?->carrier_name ?? 'EcoHorizon Logistics',
-                    'legs' => $s->transportLegs->map(function ($leg) {
-                        return [
-                            'mode' => $leg->transport_mode,
-                            'carrier' => $leg->carrier_name,
-                            'origin' => [
-                                'name' => $leg->originLocation->name,
-                                'city' => $leg->originLocation->city,
-                                'lat' => (float) $leg->originLocation->latitude,
-                                'lon' => (float) $leg->originLocation->longitude,
-                            ],
-                            'destination' => [
-                                'name' => $leg->destinationLocation->name,
-                                'city' => $leg->destinationLocation->city,
-                                'lat' => (float) $leg->destinationLocation->latitude,
-                                'lon' => (float) $leg->destinationLocation->longitude,
-                            ],
-                        ];
-                    }),
+                    'name' => $carrierName ?: 'Unassigned Carrier',
+                    'total_legs' => $total,
+                    'delayed_legs' => $delayedLegs,
+                    'rate' => $delayRate,
                 ];
+            })
+            ->sortByDesc('total_legs')
+            ->take(5)
+            ->values()
+            ->map(function ($row, $idx) use ($colors) {
+                $row['color'] = $colors[$idx % count($colors)];
+                return $row;
             });
 
-        $recentShipments = Shipment::with(['originLocation', 'destinationLocation', 'serviceLevel', 'transportLegs', 'customer'])
+        $rawMapShipments = Shipment::with([
+            'originLocation',
+            'destinationLocation',
+            'serviceLevel',
+            'activeExceptions',
+            'transportLegs.originLocation',
+            'transportLegs.destinationLocation',
+        ])->whereNotIn('current_status', ['CANCELLED'])->get();
+
+        $mapShipments = MapTelemetryService::buildFleetMapPayload($rawMapShipments, false);
+        $mapFilterCounts = MapTelemetryService::computeFilterCounts($mapShipments);
+        $mapConfig = MapTelemetryService::frontendMapConfig();
+
+        $recentShipments = Shipment::with(['originLocation', 'destinationLocation', 'serviceLevel', 'transportLegs', 'customer', 'activeExceptions'])
             ->orderBy('created_at', 'desc')
             ->take(10)
             ->get();
@@ -127,7 +126,9 @@ class DashboardController extends Controller
             'stats',
             'carrierStats',
             'mapShipments',
-            'recentShipments'
+            'recentShipments',
+            'mapFilterCounts',
+            'mapConfig'
         ));
     }
 }

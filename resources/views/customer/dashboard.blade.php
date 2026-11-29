@@ -1,151 +1,224 @@
-<x-app-layout title="{{ __('My Shipments') }} — EcoHorizon Global">
-    <div class="space-y-8">
-        
-        <!-- Welcome Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
+<x-app-layout :title="__('My Freight Radar — EcoHorizon Global')">
+    <x-slot:header>
+        {{ __('My Freight Radar') }}
+    </x-slot:header>
+
+    <div class="space-y-6">
+
+        <!-- 1. Customer Header -->
+        <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white p-6 rounded-2xl border border-white/15 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ __('Customer Freight Workspace') }}</h1>
-                <p class="text-sm text-slate-500 mt-1">
-                    {{ __('Authorized shipments for') }} <span class="font-bold text-slate-800">{{ auth()->user()->company_name ?? auth()->user()->name }}</span>.
+                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/15 text-white border border-white/30 font-mono mb-2">
+                    {{ __('CLIENT RADAR') }} • {{ __('Client Visibility Portal') }}
+                </div>
+                <h2 class="text-2xl font-extrabold tracking-tight text-white">{{ __('My Freight Radar') }}</h2>
+                <p class="text-xs sm:text-sm text-sky-50/90 mt-1">
+                    {{ __('Live telemetry, real corridor routes, milestone notifications, and verified carbon accounting for your cargo.') }}
                 </p>
             </div>
-            <div>
-                <a href="{{ route('tracking.index') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 shadow-2xs transition-all">
-                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    {{ __('Public Quick Search') }}
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route('tracking.index') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
+                    {{ __('Track My Cargo') }}
+                </a>
+                <a href="{{ route('customer.reports.index') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-teal-50 text-[#0D9488] shadow-sm transition-all">
+                    {{ __('My ESG Statement') }}
                 </a>
             </div>
         </div>
 
-        <!-- 4 Customer Metrics -->
+        <!-- 2. Customer Personal KPI Strip -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('Total Consignments') }}</span>
-                <div class="text-2xl font-extrabold text-slate-900 mt-1">{{ $stats['total'] }}</div>
-                <div class="text-xs text-slate-500 mt-0.5">{{ __('All time bookings') }}</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('Shipments Tracked') }}</div>
+                <div class="text-2xl font-black text-slate-900 font-mono mt-1">{{ $stats['total'] }}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">{{ $stats['in_transit'] }} {{ __('Total Active') }}</div>
             </div>
-
-            <div class="bg-white p-5 rounded-2xl border border-sky-200 bg-sky-50/20 shadow-2xs">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-brand-sky">{{ __('Currently In Transit') }}</span>
-                <div class="text-2xl font-extrabold text-brand-sky mt-1">{{ $stats['in_transit'] }}</div>
-                <div class="text-xs text-sky-600 mt-0.5">{{ __('On active routes') }}</div>
-            </div>
-
             <div class="bg-white p-5 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-2xs">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">{{ __('Delivered') }}</span>
-                <div class="text-2xl font-extrabold text-emerald-600 mt-1">{{ $stats['delivered'] }}</div>
-                <div class="text-xs text-emerald-600 mt-0.5">{{ __('Verified receipts') }}</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">{{ __('Delivered') }}</div>
+                <div class="text-2xl font-black text-emerald-600 font-mono mt-1">{{ $stats['delivered'] }}</div>
+                <div class="text-[11px] text-emerald-700 mt-0.5">{{ __('Verified Carrier Handover') }}</div>
             </div>
-
+            <div class="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-2xs">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">{{ __('Alerts & Delays') }}</div>
+                <div class="text-2xl font-black text-amber-600 font-mono mt-1">{{ $stats['delayed_or_exception'] }}</div>
+                <div class="text-[11px] text-amber-700 mt-0.5">{{ __('Live Telemetry') }}</div>
+            </div>
             <div class="bg-white p-5 rounded-2xl border border-teal-200 bg-teal-50/20 shadow-2xs">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-teal-800">{{ __('Carbon Footprint') }}</span>
-                <div class="text-2xl font-extrabold text-teal-600 mt-1">{{ number_format($stats['total_co2e_kg'], 1) }} <span class="text-xs font-normal">kg</span></div>
-                <div class="text-xs text-teal-600 mt-0.5">{{ __('GLEC Framework CO₂e') }}</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-teal-800">{{ __('My Net CO₂e') }}</div>
+                <div class="text-2xl font-black text-teal-700 font-mono mt-1">{{ number_format($stats['total_co2e_kg'], 1) }} <span class="text-xs font-normal">kg</span></div>
+                <div class="text-[11px] text-teal-700 mt-0.5">{{ number_format($stats['total_distance_km']) }} km</div>
             </div>
         </div>
 
-        <!-- Search & Filter Bar -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-4">
-            <form action="{{ route('customer.dashboard') }}" method="GET" class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-                <div class="relative w-full sm:w-64">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search tracking # or cargo...') }}" 
-                           class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-sky bg-slate-50">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <!-- 3. 2-Column Layout: My Freight Map (8/12) + My Active Dispatches & Notifications (4/12) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
+                <div class="p-4 border-b border-slate-100 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-slate-900">{{ __('My Cargo Corridors & Live Waypoints') }}</h3>
+                        <button type="button" onclick="window._custMap?.fitAll()" class="cursor-pointer px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-sky text-white hover:bg-sky-700">{{ __('Fit My Routes') }}</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="text-slate-500">{{ __('Routes assigned exclusively to your enterprise account') }}</span>
+                        <div class="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+                            @foreach([
+                                'all' => ['label' => __('All'), 'count' => $mapFilterCounts['all']],
+                                'in_transit' => ['label' => __('In Transit'), 'count' => $mapFilterCounts['in_transit']],
+                                'delivered' => ['label' => __('Delivered'), 'count' => $mapFilterCounts['delivered']],
+                                'delayed' => ['label' => __('Delayed'), 'count' => $mapFilterCounts['delayed']],
+                            ] as $fKey => $fMeta)
+                                <button type="button"
+                                        id="custFilterBtn_{{ $fKey }}"
+                                        onclick="setCustomerMapFilter('{{ $fKey }}')"
+                                        class="cust-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all {{ $fKey === 'all' ? 'bg-brand-sky text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}">
+                                    {{ $fMeta['label'] }} ({{ $fMeta['count'] }})
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
 
-                <select name="status" class="py-2 px-3 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-sky">
-                    <option value="">{{ __('All Statuses') }}</option>
-                    <option value="IN_TRANSIT" {{ request('status') === 'IN_TRANSIT' ? 'selected' : '' }}>{{ __('In Transit') }}</option>
-                    <option value="DELIVERED" {{ request('status') === 'DELIVERED' ? 'selected' : '' }}>{{ __('Delivered') }}</option>
-                    <option value="DELAYED" {{ request('status') === 'DELAYED' ? 'selected' : '' }}>{{ __('Delayed') }}</option>
-                    <option value="DELIVERY_EXCEPTION" {{ request('status') === 'DELIVERY_EXCEPTION' ? 'selected' : '' }}>{{ __('Exception') }}</option>
-                </select>
+                <x-corridor-map mapId="customerDashboardMap" heightClass="h-[580px]" prefix="custMap" />
+            </div>
 
-                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-sky text-white hover:bg-sky-700 transition-colors">
-                    {{ __('Filter') }}
-                </button>
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col h-[690px]">
+                <div class="p-4 border-b border-slate-100">
+                    <h3 class="text-sm font-bold text-slate-900">{{ __('My Active Cargo & Notifications') }}</h3>
+                    <p class="text-[11px] text-slate-500">{{ __('Handling requirements, active delays, and updates') }}</p>
+                </div>
 
-                @if(request()->hasAny(['search', 'status']))
-                    <a href="{{ route('customer.dashboard') }}" class="text-xs text-slate-500 hover:text-slate-800 underline">
-                        {{ __('Clear Filters') }}
-                    </a>
-                @endif
-            </form>
+                <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <div class="space-y-2.5">
+                        @forelse($activeCustomerShipments as $acs)
+                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <a href="{{ route('shipments.show', $acs->id) }}" class="font-mono text-xs font-extrabold text-brand-sky hover:underline">{{ $acs->tracking_number }}</a>
+                                    <x-status-badge :status="$acs->current_status" />
+                                </div>
+                                <div class="text-[11px] text-slate-700 font-medium">
+                                    {{ $acs->originLocation?->city }} &rarr; {{ $acs->destinationLocation?->city }}
+                                </div>
+                                @if($acs->activeExceptions->isNotEmpty())
+                                    <div class="p-2 rounded-lg bg-red-50 border border-red-200 text-[11px] text-red-800">
+                                        <strong>⚠️ {{ __($acs->activeExceptions->first()->humanCategoryLabel()) }}:</strong>
+                                        {{ $acs->activeExceptions->first()->description }}
+                                    </div>
+                                @endif
+                                @if($acs->special_instructions)
+                                    <x-handling-precautions :instructions="$acs->special_instructions" :compact="true" />
+                                @endif
+                            </div>
+                        @empty
+                            <div class="text-xs text-slate-400 text-center py-4">{{ __('No active shipments in transit.') }}</div>
+                        @endforelse
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('Recent Notifications') }}</div>
+                        @forelse($customerNotifications as $cn)
+                            <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50/60 text-xs">
+                                <div class="font-bold text-slate-800">{{ $cn->title }}</div>
+                                <div class="text-[11px] text-slate-600 mt-0.5">{{ $cn->message }}</div>
+                                @if($cn->created_at)
+                                    <div class="text-[10px] font-mono text-slate-400 mt-1">{{ $cn->created_at->copy()->setTimezone('UTC')->format('Y-m-d H:i') }} UTC</div>
+                                @endif
+                            </div>
+                        @empty
+                            <div class="text-xs text-slate-400">{{ __('No notifications recorded.') }}</div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
         </div>
 
-        <!-- Shipments Table -->
-        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+        <!-- 4. My Shipments List -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <h3 class="text-sm font-bold text-slate-900">{{ __('My Shipments') }}</h3>
+                <form action="{{ route('customer.dashboard') }}" method="GET" class="flex items-center gap-2">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search tracking #, cargo, or box...') }}"
+                           class="px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:bg-white">
+                    <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-sky text-white">{{ __('Filter') }}</button>
+                </form>
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
-                        <tr class="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                        <tr class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
                             <th class="py-3 px-4">{{ __('Tracking Number') }}</th>
-                            <th class="py-3 px-4">{{ __('Route Corridors') }}</th>
-                            <th class="py-3 px-4">{{ __('Service Level') }}</th>
-                            <th class="py-3 px-4">{{ __('Current Status') }}</th>
-                            <th class="py-3 px-4">{{ __('Estimated Delivery (ETA)') }}</th>
-                            <th class="py-3 px-4">{{ __('Carbon (CO₂e)') }}</th>
+                            <th class="py-3 px-4">{{ __('Cargo Description') }}</th>
+                            <th class="py-3 px-4">{{ __('Route') }}</th>
+                            <th class="py-3 px-4">{{ __('Status') }}</th>
+                            <th class="py-3 px-4">{{ __('Target ETA (UTC)') }}</th>
                             <th class="py-3 px-4 text-right">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        @forelse($shipments as $shipment)
-                            <tr class="hover:bg-slate-50/80 transition-colors">
-                                <td class="py-3 px-4 font-mono font-bold text-slate-900">
-                                    <a href="{{ route('track.show', $shipment->tracking_number) }}" class="text-brand-sky hover:underline">
-                                        {{ $shipment->tracking_number }}
-                                    </a>
-                                    <span class="block text-[10px] font-normal text-slate-400 font-sans truncate max-w-[180px]">
-                                        {{ $shipment->cargo_description }}
-                                    </span>
+                        @forelse($shipments as $s)
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3 px-4 font-mono font-bold text-brand-sky">{{ $s->tracking_number }}</td>
+                                <td class="py-3 px-4 text-slate-800">
+                                    {{ $s->cargo_description }}
+                                    @if($s->special_instructions)
+                                        <x-handling-precautions :instructions="$s->special_instructions" :compact="true" class="mt-1" />
+                                    @endif
                                 </td>
-                                <td class="py-3 px-4">
-                                    <div class="font-medium text-slate-800">
-                                        {{ $shipment->originLocation->name }} &rarr; {{ $shipment->destinationLocation->name }}
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 capitalize">
-                                        {{ __('Dest') }}: {{ __(str_replace('_', ' ', $shipment->destination_type)) }}
-                                    </span>
-                                </td>
-                                <td class="py-3 px-4">
-                                    <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700">
-                                        {{ $shipment->serviceLevel->code }}
-                                    </span>
-                                </td>
-                                <td class="py-3 px-4">
-                                    <x-status-badge :status="$shipment->current_status" />
-                                </td>
-                                <td class="py-3 px-4 font-mono text-slate-700">
-                                    {{ $shipment->eta ? $shipment->eta->format('M d, Y H:i') : __('Pending') }}
-                                </td>
-                                <td class="py-3 px-4 font-mono text-emerald-700 font-medium">
-                                    {{ number_format($shipment->total_estimated_co2e_kg, 1) }} kg
-                                </td>
+                                <td class="py-3 px-4 text-slate-600">{{ $s->originLocation?->city }} &rarr; {{ $s->destinationLocation?->city }}</td>
+                                <td class="py-3 px-4"><x-status-badge :status="$s->current_status" /></td>
+                                <td class="py-3 px-4 font-mono text-[11px] text-slate-500">{{ $s->eta ? $s->eta->copy()->setTimezone('UTC')->format('Y-m-d H:i') . ' UTC' : __('TBD') }}</td>
                                 <td class="py-3 px-4 text-right">
-                                    <a href="{{ route('track.show', $shipment->tracking_number) }}" 
-                                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-sky text-white hover:bg-sky-700 transition-colors shadow-2xs">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                        {{ __('Live Track') }}
-                                    </a>
+                                    <a href="{{ route('shipments.show', $s->id) }}" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]">{{ __('Details') }}</a>
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
-                                    {{ __('No shipments assigned to your customer account matching current filters.') }}
-                                </td>
-                            </tr>
+                            <tr><td colspan="6" class="py-8 text-center text-slate-400">{{ __('No shipments found.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-
             @if($shipments->hasPages())
-                <div class="px-6 py-3 border-t border-slate-200">
-                    {{ $shipments->links() }}
-                </div>
+                <div class="px-6 py-3 border-t border-slate-200">{{ $shipments->links() }}</div>
             @endif
         </div>
 
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.EcoHorizonMap) {
+                window._custMap = window.EcoHorizonMap.init({
+                    elementId: 'customerDashboardMap',
+                    mode: 'fleet',
+                    data: @json($mapShipments),
+                    mapConfig: @json($mapConfig),
+                    detailUrlTemplate: "{{ url('/tracking') }}/__NUMBER__",
+                    tileButtons: {
+                        esri_satellite: 'custMap_btnEsri',
+                        google_satellite: 'custMap_btnGoogle',
+                        vector: 'custMap_btnVector',
+                    },
+                });
+
+                Object.entries({
+                    esri_satellite: 'custMap_btnEsri',
+                    google_satellite: 'custMap_btnGoogle',
+                    vector: 'custMap_btnVector',
+                }).forEach(([key, btnId]) => {
+                    document.getElementById(btnId)?.addEventListener('click', () => window._custMap?.switchTile(key));
+                });
+            }
+        });
+
+        window.setCustomerMapFilter = function (filterKey) {
+            window._custMap?.setFilter(filterKey);
+            document.querySelectorAll('.cust-filter-pill').forEach((btn) => {
+                const active = btn.id === 'custFilterBtn_' + filterKey;
+                btn.className = active
+                    ? 'cust-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all bg-brand-sky text-white shadow-2xs'
+                    : 'cust-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-600 hover:text-slate-900';
+            });
+        };
+    </script>
 </x-app-layout>

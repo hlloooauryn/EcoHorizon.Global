@@ -1,0 +1,11 @@
+/vendor
+/node_modules
+/tests
+/docs
+/database/*.sqlite*
+/storage/logs/*.log
+.env
+.phpunit.result.cache
+phpunit.xml
+ecohorizon_postman_collection.json
+check.md

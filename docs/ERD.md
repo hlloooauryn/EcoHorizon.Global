@@ -6,13 +6,17 @@ erDiagram
     USERS ||--o{ TRACKING_EVENTS : "recorded by"
     USERS ||--o{ DELIVERY_EXCEPTIONS : "assigned operator"
     USERS ||--o{ AUDIT_LOGS : "performed action"
+    USERS ||--o{ NOTIFICATIONS : "receives alerts"
+    CARRIERS ||--o{ TRANSPORT_LEGS : "operates transport leg"
     SERVICE_LEVELS ||--o{ SHIPMENTS : "defines contractual terms"
     LOCATIONS ||--o{ SHIPMENTS : "origin & destination"
     LOCATIONS ||--o{ TRANSPORT_LEGS : "leg departure & arrival"
     CARBON_EMISSION_FACTORS ||--o{ TRANSPORT_LEGS : "applies g CO2e/t-km factor"
     SHIPMENTS ||--|{ TRANSPORT_LEGS : "composed of 1..N modal legs"
+    SHIPMENTS ||--o{ SHIPMENT_ITEMS : "contains itemized cargo"
     SHIPMENTS ||--o{ TRACKING_EVENTS : "chronological event stream"
     SHIPMENTS ||--o{ DELIVERY_EXCEPTIONS : "disruptions & delays"
+    SHIPMENTS ||--o{ NOTIFICATIONS : "generates alerts"
     TRANSPORT_LEGS ||--o{ TRACKING_EVENTS : "specific leg waypoints"
     TRANSPORT_LEGS ||--o{ DELIVERY_EXCEPTIONS : "leg disruption origin"
 
@@ -29,9 +33,21 @@ erDiagram
         timestamps created_at_updated_at
     }
 
+    CARRIERS {
+        bigint id PK
+        string name
+        string code UK "SCAC or ICAO code"
+        string transport_mode "sea, air, land, multimodal"
+        string contact_email
+        string contact_phone
+        string website
+        boolean is_active
+        timestamps created_at_updated_at
+    }
+
     SERVICE_LEVELS {
         bigint id PK
-        string code UK "DOOR_TO_DOOR, DOOR_TO_PORT, PORT_TO_PORT, B2B"
+        string code UK "DOOR_TO_PORT, PORT_TO_PORT, B2B"
         string name
         text description
         string icon
@@ -76,7 +92,7 @@ erDiagram
         bigint customer_user_id FK
         bigint assigned_operator_id FK
         bigint service_level_id FK
-        string destination_type "door_address, seaport_terminal, airport_terminal, business_warehouse, fulfillment_center"
+        string destination_type "seaport_terminal, airport_terminal, business_warehouse, fulfillment_center"
         bigint origin_location_id FK
         bigint destination_location_id FK
         string sender_business_name
@@ -107,11 +123,24 @@ erDiagram
         timestamp deleted_at
     }
 
+    SHIPMENT_ITEMS {
+        bigint id PK
+        bigint shipment_id FK
+        string item_description
+        int quantity
+        decimal weight_kg
+        decimal volume_cbm
+        string package_type
+        string hs_code
+        timestamps created_at_updated_at
+    }
+
     TRANSPORT_LEGS {
         bigint id PK
         bigint shipment_id FK
         int sequence_number "1, 2, 3..."
         string transport_mode "sea, land, air"
+        bigint carrier_id FK
         bigint origin_location_id FK
         bigint destination_location_id FK
         string carrier_name
@@ -150,7 +179,9 @@ erDiagram
         bigint id PK
         bigint shipment_id FK
         bigint transport_leg_id FK
-        string category "weather_disruption, transport_delay, damaged_cargo, customs_clearance_issue, etc."
+        string category "CUSTOMS_HOLD, WEATHER_DELAY, PORT_CONGESTION, DAMAGED, MISROUTED, DOCUMENTATION_ISSUE"
+        string status "OPEN, INVESTIGATING, RESOLVED"
+        datetime detected_at
         string severity "low, medium, high, critical"
         text description
         text action_taken
@@ -160,6 +191,18 @@ erDiagram
         text resolution_notes
         int impact_on_eta_hours
         boolean is_customer_visible
+        timestamps created_at_updated_at
+    }
+
+    NOTIFICATIONS {
+        bigint id PK
+        bigint user_id FK
+        bigint shipment_id FK
+        string type "STATUS_UPDATE, EXCEPTION_RAISED, EXCEPTION_RESOLVED, DELIVERY_CONFIRMED"
+        string title
+        text message
+        boolean is_read
+        datetime read_at
         timestamps created_at_updated_at
     }
 
@@ -177,4 +220,3 @@ erDiagram
         timestamp created_at
     }
 ```
-

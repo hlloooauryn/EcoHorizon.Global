@@ -114,19 +114,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Pre-Configured Demo Account Passwords
+    | Development Sample Seeder Password Fallback
     |--------------------------------------------------------------------------
     |
-    | Default passwords used by Database Seeders for testing, academic defense,
-    | and local development. These are loaded securely from environment variables.
+    | Loaded exclusively by optional development seeders / automated tests.
     |
     */
 
-    'demo_passwords' => [
-        'default' => env('DEMO_USER_PASSWORD', 'password123'),
-        'admin' => env('ADMIN_DEFAULT_PASSWORD', env('DEMO_USER_PASSWORD', 'password123')),
-        'operator' => env('OPERATOR_DEFAULT_PASSWORD', env('DEMO_USER_PASSWORD', 'password123')),
-        'customer' => env('CUSTOMER_DEFAULT_PASSWORD', env('DEMO_USER_PASSWORD', 'password123')),
+    'sample_passwords' => [
+        'default' => env('SAMPLE_USER_PASSWORD', 'password123'),
     ],
 
 ];

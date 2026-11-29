@@ -2,65 +2,76 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class ExternalWeatherService
 {
     /**
-     * Fetch current weather conditions for given coordinates using Open-Meteo.
-     * Open-Meteo is free, requires no API key, and provides global marine and land weather.
+     * Fetch current weather conditions for given coordinates using Open-Meteo API
+     * with persistent Laravel caching and resilient offline fallback.
      */
     public static function getWeather(float $lat, float $lon): array
     {
-        $apiUrl = config('services.open_meteo.url', 'https://api.open-meteo.com/v1/forecast');
+        $apiUrl = trim((string) config('services.open_meteo.url', ''));
         $timeout = (int) config('services.open_meteo.timeout', 3);
-        $apiKey = config('services.open_meteo.api_key');
+        $ttl = (int) config('services.open_meteo.cache_ttl', 900);
+        $cacheKey = sprintf('weather:v1:%.2f:%.2f', $lat, $lon);
 
-        try {
-            $request = Http::timeout($timeout);
-            if (!empty($apiKey)) {
-                $request = $request->withHeaders(['X-Api-Key' => $apiKey]);
-            }
-
-            $response = $request->get($apiUrl, [
-                'latitude' => round($lat, 4),
-                'longitude' => round($lon, 4),
-                'current_weather' => 'true',
-            ]);
-
-            if ($response->successful()) {
-                $data = $response->json();
-                $current = $data['current_weather'] ?? [];
-
-                $weatherCode = $current['weathercode'] ?? 0;
-                $windSpeed = $current['windspeed'] ?? 0; // km/h
-                $condition = self::interpretWeatherCode($weatherCode);
-                $isAdverse = self::isDisruptiveCondition($weatherCode, $windSpeed);
-
-                return [
-                    'source' => 'Open-Meteo Live API',
-                    'temperature_c' => $current['temperature'] ?? 25.0,
-                    'wind_speed_kmh' => $windSpeed,
-                    'weather_code' => $weatherCode,
-                    'condition' => $condition,
-                    'is_adverse' => $isAdverse,
-                    'disruption_risk' => $isAdverse ? 'High — Adverse weather may impact flight/vessel operations' : 'Normal — Operations running smoothly',
-                ];
-            }
-        } catch (\Throwable $e) {
-            Log::info("Open-Meteo API unreachable, using resilient offline fallback: {$e->getMessage()}");
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
         }
 
-        // Resilient fallback for offline testing and reliable university defense presentations
+        if (!app()->runningUnitTests() && $apiUrl !== '') {
+            try {
+                $response = Http::timeout($timeout)->get($apiUrl, [
+                    'latitude' => round($lat, 4),
+                    'longitude' => round($lon, 4),
+                    'current_weather' => 'true',
+                ]);
+
+                if ($response->successful()) {
+                    $data = $response->json();
+                    $current = $data['current_weather'] ?? [];
+
+                    $weatherCode = (int) ($current['weathercode'] ?? 0);
+                    $windSpeed = (float) ($current['windspeed'] ?? 0);
+                    $condition = self::interpretWeatherCode($weatherCode);
+                    $isAdverse = self::isDisruptiveCondition($weatherCode, $windSpeed);
+
+                    $payload = [
+                        'source' => 'Open-Meteo Live Telemetry',
+                        'temperature_c' => (float) ($current['temperature'] ?? 25.0),
+                        'wind_speed_kmh' => $windSpeed,
+                        'weather_code' => $weatherCode,
+                        'condition' => $condition,
+                        'is_adverse' => $isAdverse,
+                        'disruption_risk' => $isAdverse
+                            ? 'High — Adverse weather may impact flight/vessel operations'
+                            : 'Normal — Operations running smoothly',
+                        'observed_at_utc' => now('UTC')->format('Y-m-d H:i') . ' UTC',
+                    ];
+
+                    Cache::put($cacheKey, $payload, $ttl);
+
+                    return $payload;
+                }
+            } catch (\Throwable $e) {
+                Log::info("Open-Meteo API unreachable, using cached/baseline fallback: {$e->getMessage()}");
+            }
+        }
+
         return [
-            'source' => 'EcoHorizon Weather Observation (Simulated / Fallback)',
+            'source' => 'Baseline Weather Observation (Offline Fallback)',
             'temperature_c' => 28.5,
             'wind_speed_kmh' => 18.2,
             'weather_code' => 1,
             'condition' => 'Mainly clear / Good visibility',
             'is_adverse' => false,
             'disruption_risk' => 'Normal — Operations running smoothly',
+            'observed_at_utc' => now('UTC')->format('Y-m-d H:i') . ' UTC',
         ];
     }
 
@@ -81,8 +92,6 @@ class ExternalWeatherService
 
     protected static function isDisruptiveCondition(int $code, float $windSpeed): bool
     {
-        // Wind speed over 55 km/h or thunderstorm/gale/heavy snow
         return $windSpeed >= 55 || in_array($code, [45, 48, 65, 75, 82, 95, 96, 99], true);
     }
 }
-

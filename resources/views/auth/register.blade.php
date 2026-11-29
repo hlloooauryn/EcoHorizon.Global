@@ -39,7 +39,7 @@
                            required 
                            value="{{ old('company_name') }}"
                            class="w-full px-3.5 py-2.5 rounded-xl border {{ $errors->has('company_name') ? 'border-red-300 ring-1 ring-red-300' : 'border-slate-300' }} text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-sky focus:border-brand-sky bg-white"
-                           placeholder="Global Cargo Logistics Ltd.">
+                           placeholder="Acme Trade Logistics">
                     @error('company_name')
                         <p class="mt-1 text-xs text-red-600 font-medium">{{ $message }}</p>
                     @enderror
@@ -54,20 +54,27 @@
                            required 
                            value="{{ old('email') }}"
                            class="w-full px-3.5 py-2.5 rounded-xl border {{ $errors->has('email') ? 'border-red-300 ring-1 ring-red-300' : 'border-slate-300' }} text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-sky focus:border-brand-sky bg-white"
-                           placeholder="alexander@globalcargo.com">
+                           placeholder="name@company.com">
                     @error('email')
                         <p class="mt-1 text-xs text-red-600 font-medium">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <div>
-                    <label for="phone" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">{{ __('Phone Number') }}</label>
-                    <input id="phone" 
-                           name="phone" 
-                           type="tel" 
-                           value="{{ old('phone') }}"
-                           class="w-full px-3.5 py-2.5 rounded-xl border {{ $errors->has('phone') ? 'border-red-300 ring-1 ring-red-300' : 'border-slate-300' }} text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-sky focus:border-brand-sky bg-white"
-                           placeholder="+1 (555) 019-2834">
+                <div x-data='{ code: @json(old("phone_country_code", "+62")), local: @json(old("phone_local", "")) }'>
+                    <label for="phone_local" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">{{ __('Phone Number') }}</label>
+                    <div class="flex gap-1.5">
+                        <select name="phone_country_code" x-model="code"
+                                class="w-40 px-2 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-sky font-medium truncate">
+                            <x-phone-country-options :selected="old('phone_country_code', '+62')" />
+                        </select>
+                        <input id="phone_local"
+                               name="phone_local"
+                               type="tel"
+                               x-model="local"
+                               class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border {{ $errors->has('phone') ? 'border-red-300 ring-1 ring-red-300' : 'border-slate-300' }} text-sm text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-brand-sky focus:border-brand-sky bg-white"
+                               placeholder="812 3456 7890">
+                    </div>
+                    <input type="hidden" name="phone" :value="local ? `${code} ${local}`.trim() : ''">
                     @error('phone')
                         <p class="mt-1 text-xs text-red-600 font-medium">{{ $message }}</p>
                     @enderror

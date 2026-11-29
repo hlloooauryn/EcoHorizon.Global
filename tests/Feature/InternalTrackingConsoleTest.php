@@ -31,8 +31,8 @@ class InternalTrackingConsoleTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertViewIs('tracking.index');
-        $response->assertSee('Geospatial Corridors & Waypoints', false);
-        $response->assertSee('internalTrackingMap');
+        $response->assertSee('Autonomous Freight Telemetry Console');
+        $response->assertSee('Locate Any Multimodal Consignment');
         $response->assertViewHas('shipment');
         $response->assertViewHas('recentShipments');
     }
@@ -46,6 +46,8 @@ class InternalTrackingConsoleTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee($shipment->tracking_number);
+        $response->assertSee('Geospatial Corridors & Waypoints', false);
+        $response->assertSee('internalTrackingMap');
         $response->assertSee('Inspect Cargo Record');
     }
 

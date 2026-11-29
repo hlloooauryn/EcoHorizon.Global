@@ -56,7 +56,7 @@ class AuthenticationAndRoleTest extends TestCase
 
         $cockpit = $this->actingAs($operator)->get('/operator/dashboard');
         $cockpit->assertStatus(200);
-        $cockpit->assertSee('Logistics Operations Cockpit');
+        $cockpit->assertSee('Logistics Operations &amp; Dispatch Cockpit', false);
     }
 
     public function test_customer_can_only_access_customer_workspace()

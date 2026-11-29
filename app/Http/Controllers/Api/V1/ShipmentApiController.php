@@ -10,6 +10,7 @@ use App\Models\ServiceLevel;
 use App\Models\Shipment;
 use App\Models\TrackingEvent;
 use App\Models\TransportLeg;
+use Illuminate\Validation\Rule;
 use App\Services\CarbonEmissionCalculatorService;
 use App\Services\DistanceCalculationService;
 use App\Services\ShipmentLifecycleService;
@@ -44,18 +45,7 @@ class ShipmentApiController extends Controller
 
     public function show(Request $request, string $tracking_number): JsonResponse
     {
-        $shipment = Shipment::where('tracking_number', strtoupper(trim($tracking_number)))
-            ->with([
-                'originLocation',
-                'destinationLocation',
-                'serviceLevel',
-                'transportLegs.originLocation',
-                'transportLegs.destinationLocation',
-                'transportLegs.emissionFactor',
-                'trackingEvents',
-                'deliveryExceptions',
-            ])
-            ->first();
+        $shipment = $this->resolveShipment($tracking_number);
 
         if (!$shipment) {
             return response()->json([
@@ -63,6 +53,18 @@ class ShipmentApiController extends Controller
                 'message' => 'Shipment not found.',
             ], 404);
         }
+
+        $shipment->load([
+            'originLocation',
+            'destinationLocation',
+            'serviceLevel',
+            'transportLegs.originLocation',
+            'transportLegs.destinationLocation',
+            'transportLegs.emissionFactor',
+            'trackingEvents',
+            'deliveryExceptions',
+            'items',
+        ]);
 
         if (!Gate::forUser($request->user())->allows('view', $shipment)) {
             return response()->json([
@@ -183,22 +185,7 @@ class ShipmentApiController extends Controller
 
     public function events(Request $request, string $tracking_number): JsonResponse
     {
-        $shipment = Shipment::where('tracking_number', strtoupper(trim($tracking_number)))->first();
-
-        if (!$shipment) {
-            return response()->json(['success' => false, 'message' => 'Shipment not found.'], 404);
-        }
-
-        if (!Gate::forUser($request->user())->allows('view', $shipment)) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
-        }
-
-        $events = TrackingEvent::where('shipment_id', $shipment->id)->orderBy('event_time', 'asc')->get();
-
-        return response()->json([
-            'success' => true,
-            'data' => $events,
-        ]);
+        return $this->tracking($request, $tracking_number);
     }
 
     public function recordEvent(Request $request, string $tracking_number): JsonResponse
@@ -209,7 +196,10 @@ class ShipmentApiController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
         }
 
-        $shipment = Shipment::where('tracking_number', strtoupper(trim($tracking_number)))->firstOrFail();
+        $shipment = $this->resolveShipment($tracking_number);
+        if (!$shipment) {
+            return response()->json(['success' => false, 'message' => 'Shipment not found.'], 404);
+        }
 
         $validated = $request->validate([
             'event_type' => ['required', 'string'],
@@ -243,16 +233,7 @@ class ShipmentApiController extends Controller
 
     public function exceptions(Request $request, string $tracking_number): JsonResponse
     {
-        $shipment = Shipment::where('tracking_number', strtoupper(trim($tracking_number)))->firstOrFail();
-
-        if (!Gate::forUser($request->user())->allows('view', $shipment)) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $shipment->deliveryExceptions,
-        ]);
+        return $this->getExceptions($request, $tracking_number);
     }
 
     public function emissions(Request $request, string $tracking_number): JsonResponse
@@ -308,6 +289,256 @@ class ShipmentApiController extends Controller
             'success' => true,
             'data' => CarbonEmissionFactor::all(),
         ]);
+    }
+
+    protected function resolveShipment(string|int $identifier): ?Shipment
+    {
+        if (is_numeric($identifier)) {
+            return Shipment::find($identifier);
+        }
+        return Shipment::where('tracking_number', strtoupper(trim((string) $identifier)))->first();
+    }
+
+    public function update(Request $request, string|int $id): JsonResponse
+    {
+        $shipment = $this->resolveShipment($id);
+        if (!$shipment) {
+            return response()->json(['success' => false, 'message' => 'Shipment not found.'], 404);
+        }
+
+        if (!Gate::forUser($request->user())->allows('update', $shipment)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized to update this shipment.'], 403);
+        }
+
+        $validated = $request->validate([
+            'cargo_description' => ['sometimes', 'string', 'max:255'],
+            'cargo_weight_tonnes' => ['sometimes', 'numeric', 'min:0.001'],
+            'cargo_volume_cbm' => ['nullable', 'numeric', 'min:0.001'],
+            'package_count' => ['sometimes', 'integer', 'min:1'],
+            'package_type' => ['sometimes', 'string'],
+            'special_instructions' => ['nullable', 'string'],
+            'current_status' => ['sometimes', 'string'],
+        ]);
+
+        $updated = (new \App\Services\ShipmentService())->updateShipment($shipment, $validated, $request->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Shipment updated successfully.',
+            'data' => $updated,
+        ], 200);
+    }
+
+    public function destroy(Request $request, string|int $id): JsonResponse
+    {
+        $shipment = $this->resolveShipment($id);
+        if (!$shipment) {
+            return response()->json(['success' => false, 'message' => 'Shipment not found.'], 404);
+        }
+
+        if (!Gate::forUser($request->user())->allows('delete', $shipment)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized to delete this shipment.'], 403);
+        }
+
+        (new \App\Services\ShipmentService())->deleteShipment($shipment, $request->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Shipment deleted successfully.',
+        ], 200);
+    }
+
+    public function tracking(Request $request, string|int $id): JsonResponse
+    {
+        $shipment = $this->resolveShipment($id);
+        if (!$shipment) {
+            return response()->json(['success' => false, 'message' => 'Shipment not found.'], 404);
+        }
+
+        if (!Gate::forUser($request->user())->allows('view', $shipment)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => (new \App\Services\TrackingService())->getChronologicalTimeline($shipment),
+        ]);
+    }
+
+    public function addTracking(Request $request, string|int $id): JsonResponse
+    {
+        $shipment = $this->resolveShipment($id);
+        if (!$shipment) {
+            return response()->json(['success' => false, 'message' => 'Shipment not found.'], 404);
+        }
+
+        if (!$request->user()->canManageShipments()) {
+            return response()->json(['success' => false, 'message' => 'Only logistics operators or admins can record tracking events.'], 403);
+        }
+
+        $validated = $request->validate([
+            'event_time' => ['nullable', 'date'],
+            'status' => ['nullable', 'string'],
+            'location_name' => ['required', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric'],
+            'longitude' => ['nullable', 'numeric'],
+            'description' => ['required', 'string'],
+            'transport_leg_id' => ['nullable', 'exists:transport_legs,id'],
+        ]);
+
+        $event = (new \App\Services\TrackingService())->addTrackingEvent($shipment, $validated, $request->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Tracking event recorded successfully.',
+            'data' => $event,
+        ], 201);
+    }
+
+    public function getExceptions(Request $request, string|int $id): JsonResponse
+    {
+        $shipment = $this->resolveShipment($id);
+        if (!$shipment) {
+            return response()->json(['success' => false, 'message' => 'Shipment not found.'], 404);
+        }
+
+        if (!Gate::forUser($request->user())->allows('view', $shipment)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $shipment->deliveryExceptions,
+        ]);
+    }
+
+    public function addException(Request $request, string|int $id): JsonResponse
+    {
+        $shipment = $this->resolveShipment($id);
+        if (!$shipment) {
+            return response()->json(['success' => false, 'message' => 'Shipment not found.'], 404);
+        }
+
+        if (!$request->user()->canManageShipments()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized to log exceptions.'], 403);
+        }
+
+        $validated = $request->validate([
+            'category' => ['nullable', 'string'],
+            'exception_type' => ['nullable', 'string'],
+            'description' => ['required', 'string'],
+            'impact_on_eta_hours' => ['nullable', 'integer', 'min:0'],
+            'severity' => ['nullable', 'string', 'in:low,medium,high,critical,LOW,MEDIUM,HIGH,CRITICAL'],
+            'status' => ['nullable', 'string', 'in:OPEN,INVESTIGATING,RESOLVED'],
+            'action_taken' => ['nullable', 'string'],
+            'is_customer_visible' => ['nullable', 'boolean'],
+            'transport_leg_id' => [
+                'nullable',
+                Rule::exists('transport_legs', 'id')->where(fn($q) => $q->where('shipment_id', $shipment->id)),
+            ],
+        ]);
+
+        $exception = (new \App\Services\ExceptionService())->raiseException($shipment, $validated, $request->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Exception logged successfully.',
+            'data' => $exception,
+        ], 201);
+    }
+
+    public function patchException(Request $request, int $id): JsonResponse
+    {
+        $exception = DeliveryException::find($id);
+        if (!$exception) {
+            return response()->json(['success' => false, 'message' => 'Exception not found.'], 404);
+        }
+
+        if (!$request->user()->canManageShipments()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized to update exceptions.'], 403);
+        }
+
+        $validated = $request->validate([
+            'status' => ['nullable', 'string', 'in:OPEN,INVESTIGATING,RESOLVED,open,investigating,resolved'],
+            'resolution_notes' => ['nullable', 'string'],
+            'action_taken' => ['nullable', 'string'],
+        ]);
+
+        if (!empty($validated['status'])) {
+            $exception = (new \App\Services\ExceptionService())->updateStatus($exception, $validated['status'], $request->user());
+        }
+
+        if (!empty($validated['resolution_notes']) || !empty($validated['action_taken'])) {
+            $exception->update(array_filter([
+                'resolution_notes' => $validated['resolution_notes'] ?? null,
+                'action_taken' => $validated['action_taken'] ?? null,
+            ]));
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Exception updated successfully.',
+            'data' => $exception->fresh(),
+        ], 200);
+    }
+
+    public function carriers(Request $request): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => \App\Models\Carrier::all(),
+        ]);
+    }
+
+    public function storeCarrier(Request $request): JsonResponse
+    {
+        if (!$request->user()->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Only administrators can create carriers.'], 403);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'code' => ['required', 'string', 'max:50', 'unique:carriers,code'],
+            'transport_mode' => ['required', 'string', 'in:sea,air,land,multimodal'],
+            'contact_email' => ['nullable', 'email'],
+            'contact_phone' => ['nullable', 'string'],
+            'website' => ['nullable', 'string'],
+        ]);
+
+        $carrier = \App\Models\Carrier::create($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Carrier created successfully.',
+            'data' => $carrier,
+        ], 201);
+    }
+
+    public function storeLocation(Request $request): JsonResponse
+    {
+        if (!$request->user()->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Only administrators can create locations.'], 403);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'code' => ['required', 'string', 'max:50', 'unique:locations,code'],
+            'type' => ['required', 'string', 'in:seaport,airport,warehouse,inland_hub,distribution_center'],
+            'city' => ['required', 'string'],
+            'country' => ['required', 'string'],
+            'country_code' => ['required', 'string', 'size:3'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'address' => ['required', 'string'],
+        ]);
+
+        $location = Location::create($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Location created successfully.',
+            'data' => $location,
+        ], 201);
     }
 
     public function publicTrack(string $tracking_number): JsonResponse

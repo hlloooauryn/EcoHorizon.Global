@@ -12,9 +12,13 @@
                     <span class="w-2 h-2 rounded-full bg-brand-emerald animate-pulse"></span>
                     <span>{!! __('GLEC Framework v3.0 &bull; IMO MEPC.308 Compliant') !!}</span>
                 </div>
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ __('Multimodal Carbon Emission Analytics') }}</h1>
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">
+                    {{ $isCustomerScope ? __('My ESG Carbon Analytics') : __('Multimodal Carbon Emission Analytics') }}
+                </h1>
                 <p class="text-sm text-slate-500 mt-1">
-                    {{ __('Auditable greenhouse gas footprint accounting across maritime container shipping, road logistics, and air cargo.') }}
+                    {{ $isCustomerScope
+                        ? __('Auditable greenhouse gas footprint accounting for your company shipments across sea, land, and air corridors.')
+                        : __('Auditable greenhouse gas footprint accounting across maritime container shipping, road logistics, and air cargo.') }}
                 </p>
             </div>
             <div>
@@ -60,7 +64,7 @@
                 <div class="text-2xl font-extrabold text-brand-sky mt-1">
                     {{ number_format($intensity, 1) }} <span class="text-xs font-normal">g/t-km</span>
                 </div>
-                <div class="text-xs text-slate-500 mt-0.5">{{ __('Fleet intensity average') }}</div>
+                <div class="text-xs text-slate-500 mt-0.5">{{ $isCustomerScope ? __('Your shipments average') : __('Fleet intensity average') }}</div>
             </div>
         </div>
 
@@ -68,7 +72,7 @@
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
             <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Transport Mode Share & Emissions') }}</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                @foreach(['sea' => __('Maritime Shipping'), 'land' => __('Overland Road & Rail'), 'air' => __('Intercontinental Airfreight')] as $modeKey => $modeName)
+                @foreach(['sea' => __('Maritime Shipping'), 'land' => __('Overland Road Freight'), 'air' => __('Intercontinental Airfreight')] as $modeKey => $modeName)
                     @php
                         $data = $modeEmissions->get($modeKey);
                         $co2 = $data ? (float) $data->total_co2e : 0;
@@ -95,6 +99,29 @@
                 @endforeach
             </div>
         </div>
+
+        @if(!$isCustomerScope && $carriers->isNotEmpty())
+            <!-- Verified Carrier Partners Directory (Admin & Operator only) -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Verified Carrier Partners Directory') }}</h2>
+                    <span class="text-xs text-slate-500 font-mono">{{ $carriers->count() }} {{ __('Active') }}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    @foreach($carriers as $carrier)
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2 text-xs">
+                            <div>
+                                <div class="font-bold text-slate-900">{{ $carrier->name }}</div>
+                                <div class="text-[10px] font-mono text-slate-500">{{ $carrier->code }}</div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-sky-100 text-sky-800">
+                                {{ __(ucfirst($carrier->transport_mode)) }}
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         <!-- Documented Formula & Factor Reference -->
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">

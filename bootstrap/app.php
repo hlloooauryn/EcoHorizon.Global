@@ -4,7 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -12,13 +12,70 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->web(append: [
-            \App\Http\Middleware\SetLocale::class,
-        ]);
+        $middleware->trustProxies(at: '*');
+        $middleware->web(
+            prepend: [
+                \App\Http\Middleware\ConfigurePortalSessionCookie::class,
+            ],
+            append: [
+                \App\Http\Middleware\SetLocale::class,
+            ],
+        );
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $handleCsrfMismatch = function (\Illuminate\Http\Request $request) {
+            $message = __('Your page session expired due to inactivity and has been refreshed. Please try submitting again.');
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'csrf_token' => csrf_token(),
+                ], 419);
+            }
+
+            if ($request->is('logout')) {
+                return redirect()->route('login')->with('success', __('You have been safely signed out.'));
+            }
+
+            $previous = url()->previous();
+            $target = $previous && $previous !== $request->fullUrl() ? $previous : route('login');
+
+            return redirect()->to($target)
+                ->withInput($request->except(['password', 'password_confirmation', '_token']))
+                ->with('error', $message);
+        };
+
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) use ($handleCsrfMismatch) {
+            return $handleCsrfMismatch($request);
+        });
+
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) use ($handleCsrfMismatch) {
+            if ($e->getStatusCode() === 419) {
+                return $handleCsrfMismatch($request);
+            }
+
+            return null;
+        });
     })->create();
+
+// When running in Vercel's read-only serverless environment, point Laravel writable storage to /tmp
+if (isset($_ENV['VERCEL']) || isset($_SERVER['VERCEL'])) {
+    $tmpStorage = '/tmp/storage';
+    foreach ([
+        $tmpStorage,
+        $tmpStorage . '/framework/views',
+        $tmpStorage . '/framework/cache/data',
+        $tmpStorage . '/framework/sessions',
+        $tmpStorage . '/logs',
+    ] as $dir) {
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+    }
+    $app->useStoragePath($tmpStorage);
+}
+
+return $app;

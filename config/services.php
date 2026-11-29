@@ -7,65 +7,52 @@ return [
     | Third Party Services
     |--------------------------------------------------------------------------
     |
-    | This file is for storing the credentials for third party services such
-    | as Mailgun, Postmark, AWS and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
+    | Stores configuration for external telemetry, geospatial tile layers,
+    | multimodal routing services, and GLEC carbon accounting standards.
     |
     */
 
-    'postmark' => [
-        'token' => env('POSTMARK_TOKEN'),
-    ],
-
-    'ses' => [
-        'key' => env('AWS_ACCESS_KEY_ID'),
-        'secret' => env('AWS_SECRET_ACCESS_KEY'),
-        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
-    ],
-
-    'resend' => [
-        'key' => env('RESEND_KEY'),
-    ],
-
-    'slack' => [
-        'notifications' => [
-            'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
-            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
-        ],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | External Weather API (Open-Meteo & Marine Forecasts)
-    |--------------------------------------------------------------------------
-    */
     'open_meteo' => [
         'url' => env('OPEN_METEO_BASE_URL', 'https://api.open-meteo.com/v1/forecast'),
         'timeout' => (int) env('OPEN_METEO_TIMEOUT', 3),
-        'api_key' => env('OPEN_METEO_API_KEY'),
+        'cache_ttl' => (int) env('OPEN_METEO_CACHE_TTL', 900),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Maps & GIS Tile Services (OpenStreetMap / Mapbox)
-    |--------------------------------------------------------------------------
-    */
     'maps' => [
-        'tile_url' => env('MAP_TILE_URL', 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'),
-        'attribution' => env('MAP_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
-        'api_key' => env('MAP_API_KEY'),
-        'mapbox_token' => env('MAPBOX_ACCESS_TOKEN'),
+        'default_basemap' => env('MAP_DEFAULT_BASEMAP', 'esri_satellite'),
+        'tile_url' => env('MAP_TILE_URL', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
+        'reference_url' => env('MAP_REFERENCE_URL', 'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'),
+        'google_satellite_url' => env('MAP_GOOGLE_SATELLITE_URL', 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'),
+        'vector_url' => env('MAP_VECTOR_URL', 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'),
+        'attribution' => env('MAP_ATTRIBUTION', '&copy; Esri &mdash; Earthstar Geographics'),
+        'google_attribution' => env('MAP_GOOGLE_ATTRIBUTION', '&copy; Google Maps Satellite'),
+        'vector_attribution' => env('MAP_VECTOR_ATTRIBUTION', '&copy; CARTO &copy; OpenStreetMap'),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Carbon Emission & GLEC Framework Calculation Engine
-    |--------------------------------------------------------------------------
-    */
+    'routing' => [
+        'provider' => env('ROUTING_PROVIDER', 'osrm'),
+        'osrm_url' => env('OSRM_BASE_URL', 'https://router.project-osrm.org'),
+        'timeout' => (int) env('ROUTING_TIMEOUT', 4),
+        'cache_ttl' => (int) env('ROUTING_CACHE_TTL', 86400),
+    ],
+
+    'geocoding' => [
+        'provider' => env('GEOCODING_PROVIDER', 'geoapify'),
+        'geoapify_key' => env('GEOAPIFY_API_KEY'),
+        'geoapify_url' => env('GEOAPIFY_AUTOCOMPLETE_URL', 'https://api.geoapify.com/v1/geocode/autocomplete'),
+        'nominatim_url' => env('NOMINATIM_SEARCH_URL', 'https://nominatim.openstreetmap.org/search'),
+        'user_agent' => env('GEOCODING_USER_AGENT', 'EcoHorizonGlobal/1.0'),
+        'timeout' => (int) env('GEOCODING_TIMEOUT', 4),
+        'cache_ttl' => (int) env('GEOCODING_CACHE_TTL', 3600),
+    ],
+
+    'portal' => [
+        'subdomain_isolation' => env('PORTAL_SUBDOMAIN_ISOLATION', 'auto'),
+        'root_domain' => env('PORTAL_ROOT_DOMAIN'),
+        'force_https' => (bool) env('PORTAL_FORCE_HTTPS', false),
+    ],
+
     'glec' => [
-        'api_key' => env('GLEC_API_KEY'),
-        'endpoint_url' => env('GLEC_API_ENDPOINT'),
         'factor_source' => env('GLEC_FACTOR_SOURCE', 'GLEC Framework v3.0'),
     ],
 

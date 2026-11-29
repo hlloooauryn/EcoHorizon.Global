@@ -42,15 +42,6 @@ class CarbonEmissionFactorSeeder extends Seeder
             ],
             [
                 'transport_mode' => 'land',
-                'subcategory' => 'Electric Freight Rail Transit',
-                'factor_g_per_tonne_km' => 18.10,
-                'source_reference' => 'International Union of Railways (UIC) / EcoTransIT',
-                'description' => 'Electrified rail container transit with high gross payload efficiency.',
-                'effective_year' => 2024,
-                'is_default' => false,
-            ],
-            [
-                'transport_mode' => 'land',
                 'subcategory' => 'Rigid Urban Delivery Truck (7.5 - 12 tonnes)',
                 'factor_g_per_tonne_km' => 114.80,
                 'source_reference' => 'DEFRA 2024 / Smart Freight Centre',

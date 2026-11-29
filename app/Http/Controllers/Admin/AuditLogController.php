@@ -25,7 +25,18 @@ class AuditLogController extends Controller
 
         $actions = AuditLog::select('action')->distinct()->pluck('action');
 
-        return view('admin.audit-logs.index', compact('logs', 'actions'));
+        $stats = [
+            'total_shipments' => \App\Models\Shipment::count(),
+            'total_items' => \App\Models\ShipmentItem::count(),
+            'total_carriers' => \App\Models\Carrier::count(),
+            'total_locations' => \App\Models\Location::count(),
+            'total_events' => \App\Models\TrackingEvent::count(),
+            'total_exceptions' => \App\Models\DeliveryException::count(),
+            'total_users' => \App\Models\User::count(),
+            'total_audit_logs' => AuditLog::count(),
+        ];
+
+        return view('admin.audit-logs.index', compact('logs', 'actions', 'stats'));
     }
 }
 

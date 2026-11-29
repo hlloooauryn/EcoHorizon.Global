@@ -5,6 +5,27 @@
 
     <div class="space-y-6">
 
+        <!-- Flash Session Alerts (Instant Feedback) -->
+        @if(session('success'))
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between shadow-2xs">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <span class="text-[10px] uppercase font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded">{{ __('Updated') }}</span>
+            </div>
+        @endif
+
+        @if(session('error') || $errors->any())
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between shadow-2xs">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <span>{{ session('error') ?? $errors->first() }}</span>
+                </div>
+                <span class="text-[10px] uppercase font-bold text-rose-700 bg-rose-100/80 px-2 py-0.5 rounded">{{ __('Attention') }}</span>
+            </div>
+        @endif
+
         @if($shipment)
             <!-- ===================================================================== -->
             <!-- CONSIGNMENT OVERVIEW, ACTION SHORTCUTS & SEARCH                      -->
@@ -17,8 +38,8 @@
                                 {{ $shipment->tracking_number }}
                             </h2>
                             <x-status-badge :status="$shipment->current_status" />
-                            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-800 border border-slate-200">
-                                {{ $shipment->serviceLevel->code ?? 'STD' }} &bull; {{ __($shipment->serviceLevel->name ?? 'Standard Freight') }}
+                            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">
+                                {{ __($shipment->serviceLevel->name ?? 'Standard Freight') }}
                             </span>
 
                             @if($shipment->isDelayed())
@@ -60,8 +81,16 @@
 
                         <div class="h-6 w-px bg-slate-200 mx-0.5 hidden sm:block"></div>
 
+                        @if(auth()->user()->canManageShipments() && $shipment->activeExceptions->count() > 0)
+                            <a href="#trackingResolvePanel"
+                               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition-all shadow-md cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                <span>&darr; {{ __('Mitigate Exception') }}</span>
+                            </a>
+                        @endif
+
                         <a href="{{ route('shipments.show', $shipment->id) }}" 
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors shadow-2xs">
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white transition-colors shadow-2xs">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                             <span>{{ __('Inspect Cargo Record') }}</span>
                         </a>
@@ -82,7 +111,7 @@
                 </div>
 
                 <!-- Operational Metrics Strip -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                     <div class="p-3 bg-slate-50/70 rounded-xl border border-slate-100">
                         <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{{ __('Estimated Delivery') }}</span>
                         <div class="font-bold text-slate-900 text-sm mt-0.5">
@@ -118,32 +147,62 @@
                         </div>
                         <span class="text-[10px] text-slate-500 font-mono">{{ __('GLEC v3.0 Certified') }}</span>
                     </div>
+
+                    <!-- Terminal Atmospheric Sensor Card (Moved beside Carbon Footprint capsule; duplicate beside map removed) -->
+                    <div class="p-3 bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white rounded-xl border border-white/20 shadow-sm col-span-2 sm:col-span-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] uppercase font-bold text-sky-100 tracking-wider">{{ __('Terminal Atmospheric Sensor') }}</span>
+                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold font-mono {{ ($weatherData['is_adverse'] ?? false) ? 'bg-amber-400/25 text-amber-100' : 'bg-white/20 text-emerald-100' }}">
+                                {{ ($weatherData['is_adverse'] ?? false) ? __('Adverse Risk') : __('Operational') }}
+                            </span>
+                        </div>
+                        <div class="font-extrabold text-white text-sm mt-0.5 truncate">
+                            {{ isset($weatherData['temperature_c']) ? round($weatherData['temperature_c'], 1) . '°C' : '23.5°C' }} &bull; {{ __($weatherData['condition'] ?? 'Clear') }}
+                        </div>
+                        <div class="text-[10px] text-sky-50/90 font-mono flex items-center justify-between mt-0.5">
+                            <span class="truncate max-w-[100px]">{{ $weatherData['city'] ?? $shipment->destinationLocation->city ?? __('Dest Hub') }}</span>
+                            <span>{{ isset($weatherData['wind_speed_kmh']) ? round($weatherData['wind_speed_kmh'], 0) : '14' }} km/h</span>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Step-by-Step Journey Milestones -->
+                <!-- Compact 5-Stage Journey Milestones (Created -> Booked -> Picked Up -> In Transit -> Delivered) -->
                 @php
+                    $stVal = (string) $shipment->current_status;
+                    $stIdx = match(true) {
+                        in_array($stVal, ['DELIVERED', 'ARRIVED_AT_DESTINATION', 'DELIVERED_TO_WAREHOUSE', 'COMPLETED'], true) => 4,
+                        in_array($stVal, ['IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CRITICAL_EXCEPTION'], true) => 3,
+                        $stVal === 'PICKED_UP' => 2,
+                        $stVal === 'BOOKED' => 1,
+                        default => 0,
+                    };
                     $stages = [
-                        ['id' => 'BOOKED', 'label' => __('Order Booked'), 'done' => true],
-                        ['id' => 'PICKED_UP', 'label' => __('Origin Pickup'), 'done' => in_array($shipment->current_status, ['PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'ARRIVED_AT_DESTINATION', 'DELIVERED_TO_WAREHOUSE', 'DELIVERED', 'COMPLETED'])],
-                        ['id' => 'IN_TRANSIT', 'label' => __('Corridor Transit'), 'done' => in_array($shipment->current_status, ['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'ARRIVED_AT_DESTINATION', 'DELIVERED_TO_WAREHOUSE', 'DELIVERED', 'COMPLETED'])],
-                        ['id' => 'CUSTOMS', 'label' => __('Port / Customs Clearance'), 'done' => in_array($shipment->current_status, ['ARRIVED_AT_DESTINATION', 'DELIVERED_TO_WAREHOUSE', 'DELIVERED', 'COMPLETED'])],
-                        ['id' => 'DELIVERED', 'label' => __('Final Handover'), 'done' => in_array($shipment->current_status, ['DELIVERED', 'COMPLETED'])],
+                        ['label' => __('Created')],
+                        ['label' => __('Booked')],
+                        ['label' => __('Picked Up')],
+                        ['label' => __('In Transit')],
+                        ['label' => __('Delivered')],
                     ];
                 @endphp
-                <div class="pt-2">
-                    <div class="relative flex items-center justify-between w-full">
-                        <div class="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-slate-200 z-0"></div>
+                <div class="pt-1">
+                    <div class="flex items-center justify-between gap-1">
                         @foreach($stages as $idx => $stg)
-                            <div class="relative z-10 flex flex-col items-center group">
-                                <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-transform group-hover:scale-110 shadow-xs
-                                    {{ $stg['done'] ? 'bg-emerald-600 text-white ring-4 ring-emerald-50' : 'bg-white border-2 border-slate-300 text-slate-400' }}">
-                                    @if($stg['done'])
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                    @else
-                                        <span>{{ $idx + 1 }}</span>
+                            @php
+                                $isDone = $idx < $stIdx || ($idx === 4 && $stIdx === 4);
+                                $isCurrent = $idx === $stIdx && !($idx === 4 && $isDone);
+                                $isLast = $idx === count($stages) - 1;
+                            @endphp
+                            <div class="flex flex-col items-center {{ $isLast ? '' : 'flex-1' }} min-w-0">
+                                <div class="flex items-center w-full {{ $isLast ? 'justify-center' : '' }}">
+                                    <div class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0
+                                        {{ $isDone ? 'bg-emerald-600 text-white' : ($isCurrent ? 'bg-brand-sky text-white ring-4 ring-sky-100' : 'bg-white border border-slate-300 text-slate-400') }}">
+                                        {{ $isDone ? '✓' : ($idx + 1) }}
+                                    </div>
+                                    @if(!$isLast)
+                                        <div class="flex-1 h-0.5 mx-1.5 {{ $idx < $stIdx ? 'bg-emerald-400' : 'bg-slate-200' }}"></div>
                                     @endif
                                 </div>
-                                <span class="text-[11px] font-semibold mt-2 text-center max-w-[90px] leading-tight {{ $stg['done'] ? 'text-slate-900 font-bold' : 'text-slate-400' }}">
+                                <span class="text-[10px] font-semibold mt-1 text-center truncate max-w-full {{ $isDone ? 'text-emerald-700' : ($isCurrent ? 'text-brand-sky font-bold' : 'text-slate-400') }}">
                                     {{ $stg['label'] }}
                                 </span>
                             </div>
@@ -153,93 +212,257 @@
             </div>
 
             <!-- ===================================================================== -->
-            <!-- 3. MAIN CONSOLE GRID (Leaflet Map, Telemetry, Weather, Timeline)      -->
+            <!-- 2.5 QUICK TRACKING RADAR & LIVE CAROUSEL STRIP (HOT, ACTIVE, RECENT)   -->
             <!-- ===================================================================== -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div x-data="{
+                    activeFilter: 'all',
+                    historyShipments: [],
+                    currentTrackingNumber: '{{ $shipment->tracking_number ?? '' }}',
+                    initRadar() {
+                        try {
+                            let history = JSON.parse(localStorage.getItem('ehg_tracking_history_{{ auth()->id() }}') || '[]');
+                            @if($shipment)
+                                const curItem = {
+                                    tracking_number: '{{ $shipment->tracking_number }}',
+                                    origin_city: '{{ addslashes($shipment->originLocation->city ?? $shipment->originLocation->name ?? "Origin") }}',
+                                    dest_city: '{{ addslashes($shipment->destinationLocation->city ?? $shipment->destinationLocation->name ?? "Destination") }}',
+                                    status: '{{ $shipment->current_status }}',
+                                    is_delayed: {{ $shipment->isDelayed() ? 'true' : 'false' }},
+                                    has_exception: {{ $shipment->hasCriticalException() ? 'true' : 'false' }},
+                                    service_code: '{{ $shipment->serviceLevel->code ?? "STD" }}'
+                                };
+                                history = history.filter(h => h.tracking_number !== curItem.tracking_number);
+                                history.unshift(curItem);
+                                if (history.length > 10) history = history.slice(0, 10);
+                                localStorage.setItem('ehg_tracking_history_{{ auth()->id() }}', JSON.stringify(history));
+                            @endif
+                            this.historyShipments = history;
+                        } catch (e) {
+                            console.error('Radar history error:', e);
+                        }
+                    },
+                    clearRadarHistory() {
+                        localStorage.removeItem('ehg_tracking_history_{{ auth()->id() }}');
+                        this.historyShipments = [];
+                    }
+                 }"
+                 x-init="initRadar()"
+                 class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 space-y-3">
+                
+                <!-- Radar Header: Title, Category Badges & Carousel Controls -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Quick Tracking Radar') }}</h3>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
+                                {{ $hotShipments->count() + $recentActiveShipments->count() }} {{ __('Live') }}
+                            </span>
+                        </div>
+                    </div>
 
-                <!-- Left Column (lg:col-span-7): Leaflet Route Map & Event Timeline -->
+                    <!-- Category Filter Tabs & Navigation Controls -->
+                    <div class="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
+                        <div class="inline-flex p-1 bg-slate-100/80 rounded-xl gap-1 text-[11px] font-bold">
+                            <button type="button" @click="activeFilter = 'all'"
+                                    :class="activeFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs font-extrabold ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'"
+                                    class="cursor-pointer px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5">
+                                <span>{{ __('All Shipments') }}</span>
+                            </button>
+                            <button type="button" @click="activeFilter = 'hot'"
+                                    :class="activeFilter === 'hot' ? 'bg-amber-500 text-white shadow-2xs font-extrabold ring-1 ring-amber-400' : 'text-slate-500 hover:text-amber-600'"
+                                    class="cursor-pointer px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5">
+                                <span>🔥 {{ __('Hot & Disruption') }}</span>
+                                @if($hotShipments->count() > 0)
+                                    <span class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-white/30 text-current">{{ $hotShipments->count() }}</span>
+                                @endif
+                            </button>
+                            <button type="button" @click="activeFilter = 'active'"
+                                    :class="activeFilter === 'active' ? 'bg-brand-sky text-white shadow-2xs font-extrabold ring-1 ring-sky-400' : 'text-slate-500 hover:text-sky-600'"
+                                    class="cursor-pointer px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5">
+                                <span>⚡ {{ __('Recent Active') }}</span>
+                                @if($recentActiveShipments->count() > 0)
+                                    <span class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-white/30 text-current">{{ $recentActiveShipments->count() }}</span>
+                                @endif
+                            </button>
+                            <button type="button" @click="activeFilter = 'history'"
+                                    :class="activeFilter === 'history' ? 'bg-slate-800 text-white shadow-2xs font-extrabold ring-1 ring-slate-700' : 'text-slate-500 hover:text-slate-800'"
+                                    class="cursor-pointer px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5">
+                                <span>🕒 {{ __('My History') }}</span>
+                                <span class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-white/30 text-current" x-text="historyShipments.length">0</span>
+                            </button>
+                        </div>
+
+                        <!-- Action Controls: Clear History & Scroll Arrows -->
+                        <div class="flex items-center gap-1">
+                            <button type="button" x-cloak x-show="activeFilter === 'history' && historyShipments.length > 0" 
+                                    @click="clearRadarHistory()"
+                                    class="cursor-pointer text-[10px] font-bold text-red-600 hover:text-red-700 px-2 py-1 bg-red-50 hover:bg-red-100 rounded-lg transition-all mr-1">
+                                {{ __('Clear History') }}
+                            </button>
+
+                            <button type="button" @click="$refs.radarStrip ? $refs.radarStrip.scrollBy({ left: -280, behavior: 'smooth' }) : document.getElementById('trackingRadarStrip')?.scrollBy({ left: -280, behavior: 'smooth' })"
+                                    class="cursor-pointer w-7 h-7 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                                    title="{{ __('Scroll Left') }}">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                            </button>
+                            <button type="button" @click="$refs.radarStrip ? $refs.radarStrip.scrollBy({ left: 280, behavior: 'smooth' }) : document.getElementById('trackingRadarStrip')?.scrollBy({ left: 280, behavior: 'smooth' })"
+                                    class="cursor-pointer w-7 h-7 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                                    title="{{ __('Scroll Right') }}">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Carousel Strip Container (Horizontal scroll) -->
+                <div x-ref="radarStrip" id="trackingRadarStrip" class="flex items-center gap-3 overflow-x-auto pb-1.5 pt-0.5 scroll-smooth scrollbar-none">
+                    
+                    <!-- 1. HOT SHIPMENTS -->
+                    @foreach($hotShipments as $hs)
+                        @php
+                            $isActiveView = ($shipment && $shipment->id === $hs->id);
+                        @endphp
+                        <a href="{{ route('tracking.index', ['tracking_number' => $hs->tracking_number]) }}"
+                           x-show="activeFilter === 'all' || activeFilter === 'hot'"
+                           title="{{ __('Switch to this consignment') }}"
+                           class="group shrink-0 w-64 p-3 rounded-xl border transition-all text-left flex flex-col justify-between relative
+                                  {{ $isActiveView ? 'bg-amber-50/70 border-amber-400 ring-2 ring-amber-400/30' : 'bg-slate-50/60 hover:bg-amber-50/40 border-slate-200/90 hover:border-amber-300' }}">
+                            <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                                <span class="text-[11px] font-extrabold font-mono text-slate-900 group-hover:text-amber-700 transition-colors truncate">
+                                    {{ $hs->tracking_number }}
+                                </span>
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-amber-500 text-white shrink-0">
+                                    <span class="animate-pulse">🔥</span> {{ __('Hot & Disruption') }}
+                                </span>
+                            </div>
+
+                            <div class="text-[11px] text-slate-600 font-medium flex items-center gap-1 truncate mb-2">
+                                <span class="truncate font-semibold text-slate-800">{{ $hs->originLocation->city ?? $hs->originLocation->name }}</span>
+                                <span class="text-amber-500 font-bold">&rarr;</span>
+                                <span class="truncate font-semibold text-slate-800">{{ $hs->destinationLocation->city ?? $hs->destinationLocation->name }}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/60 text-[10px]">
+                                <span class="font-bold text-amber-700">
+                                    {{ $hs->isDelayed() ? __('Delayed') : ($hs->current_status === 'CRITICAL_EXCEPTION' ? __('Critical Exception') : __('Disruption Attention')) }}
+                                </span>
+                                @if($isActiveView)
+                                    <span class="px-1.5 py-0.2 rounded font-extrabold text-[9px] bg-amber-200 text-amber-900 uppercase tracking-wider">
+                                        {{ __('Active View') }}
+                                    </span>
+                                @else
+                                    <span class="text-slate-400 group-hover:text-slate-600 font-semibold">{{ __('Switch') }} &rarr;</span>
+                                @endif
+                            </div>
+                        </a>
+                    @endforeach
+
+                    <!-- 2. RECENT ACTIVE SHIPMENTS -->
+                    @foreach($recentActiveShipments as $as)
+                        @php
+                            $isActiveView = ($shipment && $shipment->id === $as->id);
+                        @endphp
+                        <a href="{{ route('tracking.index', ['tracking_number' => $as->tracking_number]) }}"
+                           x-show="activeFilter === 'all' || activeFilter === 'active'"
+                           title="{{ __('Switch to this consignment') }}"
+                           class="group shrink-0 w-64 p-3 rounded-xl border transition-all text-left flex flex-col justify-between relative
+                                  {{ $isActiveView ? 'bg-sky-50/70 border-brand-sky ring-2 ring-brand-sky/20' : 'bg-slate-50/60 hover:bg-sky-50/30 border-slate-200/90 hover:border-sky-300' }}">
+                            <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                                <span class="text-[11px] font-extrabold font-mono text-slate-900 group-hover:text-brand-sky transition-colors truncate">
+                                    {{ $as->tracking_number }}
+                                </span>
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-brand-sky text-white shrink-0">
+                                    <span>⚡</span> {{ $as->serviceLevel->code ?? 'ACT' }}
+                                </span>
+                            </div>
+
+                            <div class="text-[11px] text-slate-600 font-medium flex items-center gap-1 truncate mb-2">
+                                <span class="truncate font-semibold text-slate-800">{{ $as->originLocation->city ?? $as->originLocation->name }}</span>
+                                <span class="text-brand-sky font-bold">&rarr;</span>
+                                <span class="truncate font-semibold text-slate-800">{{ $as->destinationLocation->city ?? $as->destinationLocation->name }}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/60 text-[10px]">
+                                <x-status-badge :status="$as->current_status" />
+                                @if($isActiveView)
+                                    <span class="px-1.5 py-0.2 rounded font-extrabold text-[9px] bg-sky-100 text-sky-800 uppercase tracking-wider">
+                                        {{ __('Active View') }}
+                                    </span>
+                                @else
+                                    <span class="text-slate-400 group-hover:text-slate-600 font-semibold">{{ __('Switch') }} &rarr;</span>
+                                @endif
+                            </div>
+                        </a>
+                    @endforeach
+
+                    <!-- 3. LOCAL STORAGE HISTORY CARDS (ALPINE X-FOR) -->
+                    <template x-for="item in historyShipments" :key="item.tracking_number">
+                        <a :href="'{{ route('tracking.index') }}?tracking_number=' + item.tracking_number"
+                           x-show="activeFilter === 'all' || activeFilter === 'history'"
+                           class="group shrink-0 w-64 p-3 rounded-xl border transition-all text-left flex flex-col justify-between relative bg-slate-50/60 hover:bg-slate-100/70 border-slate-200/90 hover:border-slate-300"
+                           :class="item.tracking_number === currentTrackingNumber ? 'ring-2 ring-slate-400/40 border-slate-400 bg-slate-100/80' : ''">
+                            <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                                <span class="text-[11px] font-extrabold font-mono text-slate-900 group-hover:text-brand-sky transition-colors truncate" x-text="item.tracking_number"></span>
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider bg-slate-700 text-white shrink-0">
+                                    <span>🕒</span> {{ __('History') }}
+                                </span>
+                            </div>
+
+                            <div class="text-[11px] text-slate-600 font-medium flex items-center gap-1 truncate mb-2">
+                                <span class="truncate font-semibold text-slate-800" x-text="item.origin_city"></span>
+                                <span class="text-slate-400 font-bold">&rarr;</span>
+                                <span class="truncate font-semibold text-slate-800" x-text="item.dest_city"></span>
+                            </div>
+
+                            <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/60 text-[10px]">
+                                <span class="font-bold text-slate-600" x-text="item.status"></span>
+                                <span class="text-slate-400 group-hover:text-slate-600 font-semibold">{{ __('Switch') }} &rarr;</span>
+                            </div>
+                        </a>
+                    </template>
+
+                    <!-- EMPTY FALLBACK IF NO ITEMS -->
+                    @if($hotShipments->isEmpty() && $recentActiveShipments->isEmpty())
+                        <div x-show="historyShipments.length === 0" class="text-xs text-slate-400 py-4 px-6 italic">
+                            {{ __('No active or priority consignments in radar at this time.') }}
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <!-- ===================================================================== -->
+            <!-- 3. MAIN CONSOLE GRID (Map Left 7/12 + Telemetry Log Right 5/12)       -->
+            <!-- ===================================================================== -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- Left Column (lg:col-span-7): Leaflet Route Map & Simplified Actions -->
                 <div class="lg:col-span-7 space-y-6">
 
                     <!-- Interactive Leaflet Corridor Map Card -->
                     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
-                        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-brand-sky animate-ping"></span>
                                 <h3 class="text-sm font-bold text-slate-900">{!! __('Geospatial Corridors & Waypoints') !!}</h3>
                             </div>
-                            <button type="button" onclick="resetInternalTrackingMap()" 
-                                    class="text-xs font-semibold text-brand-sky hover:text-sky-700 flex items-center gap-1">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
-                                <span>{{ __('Reset Map Bounds') }}</span>
-                            </button>
-                        </div>
-
-                        <!-- Map Canvas Container with ocean background style -->
-                        <div class="relative w-full h-[460px] bg-[#aad3df] isolate">
-                            <div id="internalTrackingMap" class="absolute inset-0 w-full h-full bg-[#aad3df] z-0"></div>
-
-                            <!-- Sleek Minimalist Floating Legend (Hover Tooltips) -->
-                            <div class="absolute bottom-4 left-4 z-20 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-200/90 shadow-md flex items-center gap-2.5 text-xs">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 pl-0.5">{{ __('Legend') }}</span>
-                                <div class="h-3.5 w-px bg-slate-200"></div>
-                                <div class="flex items-center gap-2">
-                                    <!-- Red: Exception / Delayed -->
-                                    <div class="group relative w-3.5 h-3.5 rounded-full bg-[#EF4444] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                         title="{{ __('Exception / Delayed') }}">
-                                        <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                            <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                                {!! __('Red • ⚠️ Exception / Delayed') !!}
-                                            </span>
-                                            <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                                        </span>
-                                    </div>
-
-                                    <!-- Pink: Air Cargo -->
-                                    <div class="group relative w-3.5 h-3.5 rounded-full bg-[#EC4899] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                         title="{{ __('Air Cargo') }}">
-                                        <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                            <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                                {!! __('Pink • ✈️ Air Cargo') !!}
-                                            </span>
-                                            <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                                        </span>
-                                    </div>
-
-                                    <!-- Blue: Sea Freight -->
-                                    <div class="group relative w-3.5 h-3.5 rounded-full bg-[#0284C7] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                         title="{{ __('Sea Freight') }}">
-                                        <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                            <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                                {!! __('Blue • ⚓ Sea Freight') !!}
-                                            </span>
-                                            <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                                        </span>
-                                    </div>
-
-                                    <!-- Orange: Land Transit -->
-                                    <div class="group relative w-3.5 h-3.5 rounded-full bg-[#F59E0B] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                         title="{{ __('Land Transit') }}">
-                                        <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                            <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                                {!! __('Orange • 🚛 Land Transit') !!}
-                                            </span>
-                                            <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                                        </span>
-                                    </div>
-
-                                    <!-- Green: Delivered -->
-                                    <div class="group relative w-3.5 h-3.5 rounded-full bg-[#10B981] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                         title="{{ __('Delivered') }}">
-                                        <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                            <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                                {!! __('Green • ✓ Delivered') !!}
-                                            </span>
-                                            <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                                        </span>
-                                    </div>
-                                </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="window._intTrackingMap?.fitWorld()"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer">
+                                    {{ __('Entire World') }}
+                                </button>
+                                <button type="button" onclick="resetInternalTrackingMap()"
+                                        class="text-xs font-semibold text-brand-sky hover:text-sky-700 flex items-center gap-1 cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                                    <span>{{ __('Reset Map Bounds') }}</span>
+                                </button>
                             </div>
                         </div>
+
+                        <x-corridor-map mapId="internalTrackingMap" heightClass="h-[460px]" prefix="intMap" />
 
                         <div class="p-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                             <span>{{ __('Origin:') }} <strong class="text-slate-700">{{ $shipment->originLocation->name ?? '-' }}</strong></span>
@@ -247,103 +470,175 @@
                         </div>
                     </div>
 
-                    <!-- Milestones & Telemetry Events Timeline -->
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs">
+                    <!-- ================================================================= -->
+                    <!-- 1. SIMPLIFIED CHECKPOINT & EXCEPTION ACTIONS (OPERATOR)           -->
+                    <!-- ================================================================= -->
+                    @if(auth()->user()->canManageShipments())
+                        <x-transit-checkpoint-actions :shipment="$shipment" />
+
+                        @if($shipment->activeExceptions->count() > 0)
+                            @php $activeExc = $shipment->activeExceptions->first(); @endphp
+                            <div id="trackingResolvePanel" class="bg-amber-50/90 p-5 rounded-2xl border-2 border-amber-300 shadow-2xs space-y-3.5">
+                                <div class="flex items-center justify-between pb-2.5 border-b border-amber-200">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+                                        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900">
+                                            ⚠️ {{ __('Active Delivery Exception Mitigation') }} (#{{ $activeExc->id }})
+                                        </h3>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-200 text-amber-900 border border-amber-300">
+                                        {{ __(ucfirst($activeExc->severity)) }}
+                                    </span>
+                                </div>
+                                <div class="text-xs text-amber-950 font-medium bg-white/70 p-3 rounded-xl border border-amber-200/80">
+                                    <strong class="text-amber-900">{{ __($activeExc->humanCategoryLabel()) }}:</strong> {{ $activeExc->description }}
+                                </div>
+
+                                <form action="{{ route('exceptions.resolve', $activeExc->id) }}" method="POST" class="space-y-3 pt-1">
+                                    @csrf
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-amber-900 uppercase tracking-wider mb-1">{{ __('Mitigation Action & Resolution Notes *') }}</label>
+                                        <textarea name="resolution_notes" required rows="2" class="w-full px-3 py-2 text-xs rounded-xl border border-amber-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 text-slate-800" placeholder="{{ __('Describe mitigation actions taken to resume normal operations...') }}"></textarea>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-amber-900 uppercase tracking-wider mb-1">{{ __('Resume Shipment Status To *') }}</label>
+                                            <select name="resume_status" required class="w-full py-2 px-3 text-xs rounded-xl border border-amber-300 bg-white font-semibold text-slate-800">
+                                                <option value="IN_TRANSIT" selected>IN_TRANSIT ({{ __('Resume En Route') }})</option>
+                                                <option value="CUSTOMS_CLEARANCE">CUSTOMS_CLEARANCE ({{ __('Continue Clearance') }})</option>
+                                                <option value="AWAITING_CUSTOMER_PICKUP">AWAITING_CUSTOMER_PICKUP ({{ __('Ready for Collection') }})</option>
+                                                <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY ({{ __('Out for Final Mile') }})</option>
+                                            </select>
+                                        </div>
+                                        <div class="flex items-end">
+                                            <button type="submit" class="w-full py-2 px-4 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                                <span>{{ __('Confirm Resolution & Resume') }}</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        @endif
+
+                        <!-- ================================================================= -->
+                        <!-- 2. PERMANENT FRAME: FINAL DELIVERY FULFILLMENT & PROOF OF DELIVERY -->
+                        <!-- ================================================================= -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
+                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full {{ $shipment->isDelivered() ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">
+                                        📦 {{ __('Final Delivery Fulfillment & Handover (Proof of Delivery)') }}
+                                    </h3>
+                                </div>
+                                @if($shipment->isDelivered())
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        ✓ {{ __('Delivered & Fulfilled') }}
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-100 text-slate-600 font-mono">
+                                        {{ __('Action Ready') }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            @if($shipment->isDelivered())
+                                <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950 space-y-2">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <div>
+                                            <span class="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">{{ __('Sign-off Receiver') }}</span>
+                                            <div class="font-extrabold text-sm text-emerald-950">{{ $shipment->proof_of_delivery_receiver_name ?? '-' }}</div>
+                                        </div>
+                                        <div>
+                                            <span class="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">{{ __('Delivery Timestamp') }}</span>
+                                            <div class="font-bold text-emerald-950 font-mono">{{ $shipment->actual_delivery_date ? $shipment->actual_delivery_date->format('Y-m-d H:i') : ($shipment->proof_of_delivery_at ? $shipment->proof_of_delivery_at->format('Y-m-d H:i') : 'Verified') }}</div>
+                                        </div>
+                                        <div>
+                                            <span class="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">{{ __('Verification Protocol') }}</span>
+                                            <div class="font-bold text-emerald-950 font-mono">{{ __('Digital Chain-of-Custody') }}</div>
+                                        </div>
+                                    </div>
+                                    @if($shipment->proof_of_delivery_notes)
+                                        <div class="pt-2 border-t border-emerald-200/80 text-[11px]">
+                                            <span class="font-bold text-emerald-800">{{ __('Proof Notes / Cargo Condition:') }}</span>
+                                            <span class="text-emerald-900">{{ $shipment->proof_of_delivery_notes }}</span>
+                                        </div>
+                                    @endif
+                                </div>
+                            @else
+                                <form action="{{ route('delivery.confirm', $shipment->id) }}" method="POST" class="space-y-3">
+                                    @csrf
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Receiving Officer / Consignee Sign-off Name *') }}</label>
+                                            <input type="text" name="receiver_name" required value="{{ $shipment->receiver_contact_name ?? '' }}" placeholder="{{ __('e.g. Klaus Schneider (Dock Manager)') }}" class="w-full py-2 px-3 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Handover Facility / Location') }}</label>
+                                            <input type="text" name="location_name" value="{{ $shipment->destinationLocation->name ?? 'Consignee Warehouse' }}" class="w-full py-2 px-3 text-xs rounded-xl border border-slate-300 bg-white text-slate-800">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">{{ __('Proof of Delivery & Cargo Condition Notes *') }}</label>
+                                        <textarea name="proof_notes" required rows="2" class="w-full py-2 px-3 text-xs rounded-xl border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500" placeholder="{{ __('e.g. Consignment inspected with clean bill of lading. Seals verified intact.') }}"></textarea>
+                                    </div>
+                                    <div class="flex justify-end pt-1">
+                                        <button type="submit" class="py-2.5 px-5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md flex items-center gap-2 cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                            <span>{{ __('Seal & Confirm Final Delivery (POD)') }}</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+
+                <!-- Right Column (lg:col-span-5): Telemetry Log (Moved beside Map!), Legs, Commercial Parties -->
+                <div class="lg:col-span-5 space-y-6">
+
+                    <!-- Telemetry & Checkpoint Log (Moved right next to Map; duplicate weather card removed) -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
                         <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
                             <div>
                                 <h3 class="text-sm font-bold text-slate-900">{!! __('Telemetry & Checkpoint Log') !!}</h3>
-                                <p class="text-xs text-slate-500">{{ __('Verified sensor checkpoints and custody handover events') }}</p>
+                                <p class="text-[11px] text-slate-500">{{ __('Verified sensor checkpoints and custody handover events') }}</p>
                             </div>
                             <span class="text-xs font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
                                 {{ $shipment->trackingEvents->count() }} {{ __('Events') }}
                             </span>
                         </div>
 
-                        @if($shipment->trackingEvents->count() > 0)
-                            <div class="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
-                                @foreach($shipment->trackingEvents as $event)
-                                    <div class="relative group">
-                                        <!-- Dot Indicator -->
-                                        <div class="absolute -left-6 top-1 w-3.5 h-3.5 rounded-full border-2 border-white bg-brand-sky shadow-xs group-hover:scale-125 transition-transform"></div>
+                        <div class="max-h-[440px] overflow-y-auto pr-1">
+                            @if($shipment->trackingEvents->count() > 0)
+                                <div class="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+                                    @foreach($shipment->trackingEvents as $event)
+                                        <div class="relative group">
+                                            <div class="absolute -left-6 top-1 w-3.5 h-3.5 rounded-full border-2 border-white bg-brand-sky shadow-xs"></div>
 
-                                        <div class="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-slate-100 transition-colors">
-                                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
-                                                <div class="flex items-center gap-2">
+                                            <div class="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-slate-100 transition-colors">
+                                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
                                                     <span class="text-xs font-bold text-slate-900">{{ __($event->event_type_name ?? str_replace('_', ' ', $event->event_type)) }}</span>
-                                                    @if($event->is_customer_visible)
-                                                        <span class="text-[9px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">{{ __('Customer Visible') }}</span>
-                                                    @endif
+                                                    <span class="text-[11px] font-mono text-slate-500">
+                                                        {{ $event->event_time ? $event->event_time->format('M d, Y H:i') . ' UTC' : '-' }}
+                                                    </span>
                                                 </div>
-                                                <span class="text-[11px] font-mono text-slate-500">
-                                                    {{ $event->event_time ? $event->event_time->format('M d, Y H:i') . ' UTC' : '-' }}
-                                                </span>
-                                            </div>
 
-                                            <p class="text-xs text-slate-600">{{ __($event->description ?? 'Checkpoint verification logged by carrier telemetry.') }}</p>
+                                                <p class="text-xs text-slate-600">{{ __($event->description ?? 'Checkpoint verification logged by carrier telemetry.') }}</p>
 
-                                            <div class="mt-2 pt-2 border-t border-slate-200/50 flex flex-wrap items-center justify-between text-[11px] text-slate-500">
-                                                <span>{{ __('Location:') }} <strong class="text-slate-700">{{ $event->location->name ?? $event->location_name ?? __('Terminal Relay') }}</strong></span>
-                                                @if($event->carrier_name)
-                                                    <span>{{ __('Carrier:') }} <strong class="text-slate-700">{{ $event->carrier_name }}</strong></span>
-                                                @endif
+                                                <div class="mt-2 pt-2 border-t border-slate-200/50 flex flex-wrap items-center justify-between text-[11px] text-slate-500">
+                                                    <span>{{ __('Location:') }} <strong class="text-slate-700">{{ $event->location->name ?? $event->location_name ?? __('Terminal Relay') }}</strong></span>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @else
-                            <div class="py-8 text-center text-slate-400 text-xs">
-                                {{ __('No telemetry checkpoint events recorded for this consignment yet.') }}
-                            </div>
-                        @endif
-                    </div>
-
-                </div>
-
-                <!-- Right Column (lg:col-span-5): Weather, Legs, Carbon Footprint -->
-                <div class="lg:col-span-5 space-y-6">
-
-                    <!-- Live Destination Weather Telemetry Widget -->
-                    <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-sky-950 text-white p-6 rounded-2xl shadow-md border border-slate-700/80 relative overflow-hidden">
-                        <div class="absolute -right-12 -top-12 w-48 h-48 bg-sky-500/10 rounded-full blur-2xl pointer-events-none"></div>
-
-                        <div class="relative z-10 space-y-4">
-                            <div class="flex items-center justify-between pb-3 border-b border-slate-700/80">
-                                <div>
-                                    <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400">{{ __('Terminal Atmospheric Sensor') }}</div>
-                                    <h3 class="text-sm font-extrabold text-white">
-                                        {{ $weatherData['city'] ?? $shipment->destinationLocation->city ?? __('Destination Hub') }}
-                                        <span class="text-slate-400 font-normal">({{ $weatherData['country'] ?? $shipment->destinationLocation->country ?? '' }})</span>
-                                    </h3>
+                                    @endforeach
                                 </div>
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono {{ ($weatherData['is_adverse'] ?? false) ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' }}">
-                                    {{ ($weatherData['is_adverse'] ?? false) ? __('Adverse Risk') : __('Operational') }}
-                                </span>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-4">
-                                <div class="p-3 bg-slate-800/60 rounded-xl border border-slate-700/60">
-                                    <span class="text-[10px] uppercase font-bold text-slate-400">{{ __('Surface Temp') }}</span>
-                                    <div class="text-2xl font-black text-white mt-0.5">
-                                        {{ isset($weatherData['temperature_c']) ? round($weatherData['temperature_c'], 1) . '°C' : '23.5°C' }}
-                                    </div>
-                                    <span class="text-[10px] text-sky-300">{{ __($weatherData['condition'] ?? 'Clear Skies') }}</span>
+                            @else
+                                <div class="py-8 text-center text-slate-400 text-xs">
+                                    {{ __('No telemetry checkpoint events recorded for this consignment yet.') }}
                                 </div>
-
-                                <div class="p-3 bg-slate-800/60 rounded-xl border border-slate-700/60">
-                                    <span class="text-[10px] uppercase font-bold text-slate-400">{{ __('Wind Velocity') }}</span>
-                                    <div class="text-2xl font-black text-white mt-0.5">
-                                        {{ isset($weatherData['wind_speed_kmh']) ? round($weatherData['wind_speed_kmh'], 1) : '14' }}
-                                        <span class="text-xs font-normal text-slate-400">km/h</span>
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 font-mono">{{ __('Atmospheric Flow') }}</span>
-                                </div>
-                            </div>
-
-                            <div class="p-3 bg-slate-800/40 rounded-xl border border-slate-700/50 text-[11px] text-slate-300 flex items-start gap-2">
-                                <svg class="w-4 h-4 text-sky-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span>{{ __($weatherData['disruption_risk'] ?? 'Normal meteorological conditions — Flight and harbor transits proceeding on scheduled corridors.') }}</span>
-                            </div>
+                            @endif
                         </div>
                     </div>
 
@@ -420,233 +715,154 @@
 
             </div>
         @else
-            <!-- Empty State when no shipment is found -->
-            <div class="bg-white p-12 rounded-2xl border border-slate-200 text-center max-w-lg mx-auto my-12 space-y-4">
-                <div class="w-16 h-16 bg-sky-50 text-brand-sky rounded-2xl flex items-center justify-center mx-auto shadow-xs">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <!-- ================================================================= -->
+            <!-- CLEAN SLATE / IDLE STATE (PROMINENT HERO SEARCH & RADAR CAPSULES)  -->
+            <!-- ================================================================= -->
+            <div class="space-y-8 max-w-5xl mx-auto py-6">
+                <!-- Hero Search Banner -->
+                <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] rounded-3xl p-8 sm:p-12 text-white border border-white/20 shadow-xl text-center space-y-6 relative overflow-hidden">
+                    <div class="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
+
+                    <div class="relative z-10 max-w-2xl mx-auto space-y-3">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-semibold uppercase tracking-wider text-white">
+                            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                            {{ __('Autonomous Freight Telemetry Console') }}
+                        </div>
+                        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+                            {{ __('Locate Any Multimodal Consignment') }}
+                        </h2>
+                        <p class="text-xs sm:text-sm text-sky-50/95 leading-relaxed">
+                            {{ __('Enter a tracking reference number or select an active journey from the radar below to initialize live satellite corridors, environmental sensors, and GLEC carbon telemetry.') }}
+                        </p>
+                    </div>
+
+                    <!-- Prominent Search Bar -->
+                    <div class="relative z-10 max-w-xl mx-auto">
+                        <form action="{{ route('tracking.index') }}" method="GET" class="flex items-center">
+                            <div class="relative w-full shadow-2xl rounded-2xl">
+                                <input type="text" name="tracking_number" required autofocus
+                                       placeholder="{{ __('Enter Consignment No (e.g. EHG-20261029-JKTMUC)...') }}"
+                                       class="w-full pl-5 pr-36 py-4 rounded-2xl bg-white text-slate-900 placeholder-slate-400 text-sm sm:text-base font-mono font-semibold focus:outline-none focus:ring-4 focus:ring-brand-sky/50 shadow-inner uppercase placeholder:normal-case">
+                                <button type="submit"
+                                        class="absolute right-2 top-2 bottom-2 px-6 rounded-xl font-bold text-sm bg-gradient-to-r from-brand-sky to-brand-teal text-white hover:opacity-95 shadow-md transition-all flex items-center gap-2 cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                    <span>{{ __('Locate') }}</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-                <div>
-                    <h3 class="text-base font-bold text-slate-900">{{ __('No Consignment Record Selected') }}</h3>
-                    <p class="text-xs text-slate-500 mt-1">
-                        {{ __('Please enter a valid tracking reference number to inspect live telemetry.') }}
-                    </p>
-                </div>
-                <form action="{{ route('tracking.index') }}" method="GET" class="flex items-center justify-center gap-2 max-w-xs mx-auto pt-2">
-                    <input type="text" name="tracking_number" 
-                           placeholder="{{ __('Enter Consignment No...') }}"
-                           class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-sky text-slate-800 uppercase placeholder:normal-case">
-                    <button type="submit" 
-                            class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-sky text-white hover:bg-sky-500 transition-colors shrink-0 shadow-2xs">
-                        {{ __('Locate') }}
-                    </button>
-                </form>
-                <div class="pt-2">
-                    <a href="{{ route('shipments.index') }}" 
-                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
-                        <span>{{ __('Browse All Consignments') }}</span>
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                    </a>
+
+                <!-- Quick Radar Capsules -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs space-y-6">
+                    <div>
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">{{ __('High Priority & Disruption Radar') }}</h3>
+                            </div>
+                            <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 font-mono">
+                                {{ $hotShipments->count() }} {{ __('Hot Shipments') }}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3">
+                            @forelse($hotShipments as $hs)
+                                <a href="{{ route('tracking.index', ['tracking_number' => $hs->tracking_number]) }}"
+                                   class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-100/60 hover:border-amber-300 transition-all flex flex-col justify-between gap-2 shadow-2xs group">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-mono font-bold text-xs text-slate-900 group-hover:text-brand-sky">{{ $hs->tracking_number }}</span>
+                                        <x-status-badge :status="$hs->current_status" />
+                                    </div>
+                                    <div class="text-[11px] text-slate-600 truncate font-medium">
+                                        {{ $hs->originLocation->city ?? $hs->originLocation->name }} &rarr; {{ $hs->destinationLocation->city ?? $hs->destinationLocation->name }}
+                                    </div>
+                                    <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-1 border-t border-amber-100">
+                                        <span>{{ $hs->serviceLevel->code ?? 'STD' }}</span>
+                                        <span class="font-semibold text-brand-sky flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
+                                            {{ __('Inspect') }} &rarr;
+                                        </span>
+                                    </div>
+                                </a>
+                            @empty
+                                <div class="col-span-full py-4 text-center text-xs text-slate-400">
+                                    {{ __('No active disruption exceptions recorded.') }}
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <!-- Active Dispatches Radar -->
+                    <div>
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-brand-sky"></span>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">{{ __('Live Active Dispatches') }}</h3>
+                            </div>
+                            <span class="text-xs font-bold text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200 font-mono">
+                                {{ $recentActiveShipments->count() }} {{ __('Active') }}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3">
+                            @forelse($recentActiveShipments as $as)
+                                <a href="{{ route('tracking.index', ['tracking_number' => $as->tracking_number]) }}"
+                                   class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-sky-300 transition-all flex flex-col justify-between gap-2 shadow-2xs group">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-mono font-bold text-xs text-slate-900 group-hover:text-brand-sky">{{ $as->tracking_number }}</span>
+                                        <x-status-badge :status="$as->current_status" />
+                                    </div>
+                                    <div class="text-[11px] text-slate-600 truncate font-medium">
+                                        {{ $as->originLocation->city ?? $as->originLocation->name }} &rarr; {{ $as->destinationLocation->city ?? $as->destinationLocation->name }}
+                                    </div>
+                                    <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-1 border-t border-slate-100">
+                                        <span>{{ $as->serviceLevel->code ?? 'STD' }}</span>
+                                        <span class="font-semibold text-brand-sky flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
+                                            {{ __('Inspect') }} &rarr;
+                                        </span>
+                                    </div>
+                                </a>
+                            @empty
+                                <div class="col-span-full py-4 text-center text-xs text-slate-400">
+                                    {{ __('No active consignments currently in transit.') }}
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
                 </div>
             </div>
         @endif
 
     </div>
 
-    <!-- Map Tile Water Background Style (Ensures zero white borders on any screen resolution) -->
-    <style>
-        #internalTrackingMap, #internalTrackingMap .leaflet-container, #internalTrackingMap .leaflet-tile-pane {
-            background-color: #aad3df !important;
-        }
-    </style>
-
-    <!-- ========================================================================= -->
-    <!-- LEAFLET.JS ROUTE MAP INITIALIZATION                                       -->
-    <!-- ========================================================================= -->
     @if($shipment && !empty($mapRoute))
         <script>
-            let internalTrackingMap = null;
-            let internalMapBounds = null;
-
             document.addEventListener('DOMContentLoaded', function () {
-                if (typeof L === 'undefined') return;
-
-                const mapData = @json($mapRoute);
-                if (!mapData || mapData.length === 0) return;
-
-                const mapContainer = document.getElementById('internalTrackingMap');
-                if (!mapContainer) return;
-
-                internalTrackingMap = L.map('internalTrackingMap', {
-                    scrollWheelZoom: false,
-                    zoomControl: false,
-                    minZoom: 1,
-                    maxZoom: 18,
-                    maxBounds: [[-85.06, -180], [85.06, 180]],
-                    maxBoundsViscosity: 0.2,
+                if (!window.EcoHorizonMap) return;
+                window._intTrackingMap = window.EcoHorizonMap.init({
+                    elementId: 'internalTrackingMap',
+                    mode: 'single',
+                    data: @json($mapRoute),
+                    mapConfig: @json($mapConfig),
+                    isShipmentDelayed: @json($shipment->isDelayed() || $shipment->hasCriticalException()),
+                    isShipmentDelivered: @json($shipment->isDelivered()),
+                    activeExceptions: @json($activeExceptions),
+                    tileButtons: {
+                        esri_satellite: 'intMap_btnEsri',
+                        google_satellite: 'intMap_btnGoogle',
+                        vector: 'intMap_btnVector',
+                    },
                 });
 
-                L.control.zoom({ position: 'topright' }).addTo(internalTrackingMap);
-
-                // Colorful Standard OpenStreetMap Tile Layer
-                L.tileLayer('{{ config('services.maps.tile_url', 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png') }}', {
-                    maxZoom: 18,
-                    minZoom: 1,
-                    noWrap: true,
-                    bounds: [[-85.06, -180], [85.06, 180]],
-                    attribution: '{!! addslashes(config('services.maps.attribution', '&copy; OpenStreetMap contributors')) !!}'
-                }).addTo(internalTrackingMap);
-
-                // Ctrl+Wheel Zoom Handler
-                mapContainer.addEventListener('wheel', function (e) {
-                    if (e.ctrlKey || e.metaKey) {
-                        e.preventDefault();
-                        if (e.deltaY < 0) {
-                            internalTrackingMap.zoomIn();
-                        } else {
-                            internalTrackingMap.zoomOut();
-                        }
-                    }
-                }, { passive: false });
-
-                const isShipmentDelayed = @json($shipment->isDelayed() || $shipment->hasCriticalException());
-                const isShipmentDelivered = @json($shipment->isDelivered());
-
-                // Custom SVG Teardrop Pin with Mode Icon (📍)
-                function createModePinIcon(colorHex, type, isOrigin) {
-                    let innerSvg = '';
-                    if (isOrigin) {
-                        innerSvg = `<circle cx="12" cy="11" r="4.2" fill="#FFFFFF"/>`;
-                    } else if (type === 'delayed' || type === 'exception') {
-                        innerSvg = `
-                            <path d="M12 6V11.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                            <circle cx="12" cy="15.2" r="1.3" fill="#FFFFFF"/>
-                        `;
-                    } else if (type === 'delivered') {
-                        innerSvg = `
-                            <path d="M7.5 11.5L10.5 14.5L16.5 8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                        `;
-                    } else if (type === 'air') {
-                        innerSvg = `
-                            <path d="M12 3.8C11.4 3.8 11.1 4.2 11.1 4.8V8.6L3.8 12.2V13.8L11.1 12.4V15.6L8.4 17.3V18.6L12 17.7L15.6 18.6V17.3L12.9 15.6V12.4L20.2 13.8V12.2L12.9 8.6V4.8C12.9 4.2 12.6 3.8 12 3.8Z" fill="#FFFFFF"/>
-                        `;
-                    } else if (type === 'land') {
-                        innerSvg = `
-                            <path d="M6.5 9H13V14H6.5V9ZM13 10.5H15.5L17.5 12.5V14H13V10.5Z" fill="#FFFFFF"/>
-                            <circle cx="8.5" cy="14.5" r="1.4" fill="#FFFFFF"/>
-                            <circle cx="15.5" cy="14.5" r="1.4" fill="#FFFFFF"/>
-                        `;
-                    } else {
-                        // Sea / Anchor
-                        innerSvg = `
-                            <path d="M12 6A1.5 1.5 0 1012 9A1.5 1.5 0 0012 6ZM12 9V15M9 11H15M7 13C7.5 15.5 9.5 16.5 12 16.5C14.5 16.5 16.5 15.5 17 13" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                        `;
-                    }
-
-                    return L.divIcon({
-                        className: 'custom-mode-pin',
-                        html: `
-                            <div style="position: relative; width: 28px; height: 36px; transform: translate(-50%, -100%); cursor: pointer; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.38));">
-                                <svg width="28" height="36" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M12 0C5.37258 0 0 5.37258 0 12C0 19.5 12 32 12 32C12 32 24 19.5 24 12C24 5.37258 18.6274 0 12 0Z" fill="${colorHex}" stroke="#FFFFFF" stroke-width="1.4"/>
-                                    ${innerSvg}
-                                </svg>
-                            </div>
-                        `,
-                        iconSize: [0, 0],
-                        iconAnchor: [0, 0],
-                        popupAnchor: [0, -34]
-                    });
-                }
-
-                const latLngs = [];
-
-                mapData.forEach(function (leg, idx) {
-                    const originCoord = [leg.origin.lat, leg.origin.lon];
-                    const destCoord = [leg.destination.lat, leg.destination.lon];
-
-                    latLngs.push(originCoord);
-                    latLngs.push(destCoord);
-
-                    const isFinalLeg = (idx === mapData.length - 1);
-                    const isLegCompleted = leg.status === 'COMPLETED' || isShipmentDelivered;
-
-                    let routeColor = '#0284C7'; // Blue default
-                    let pinType = 'sea';
-                    let pinColor = '#0284C7';
-                    let dashArray = '6, 6';
-
-                    if (isShipmentDelayed && isFinalLeg) {
-                        routeColor = '#EF4444'; // Red for delay
-                        pinType = 'delayed';
-                        pinColor = '#EF4444';
-                        dashArray = null;
-                    } else if (isLegCompleted) {
-                        routeColor = '#10B981'; // Green for delivered
-                        pinType = 'delivered';
-                        pinColor = '#10B981';
-                        dashArray = null;
-                    } else if (leg.mode === 'air') {
-                        routeColor = '#EC4899'; // Pink for air
-                        pinType = 'air';
-                        pinColor = '#EC4899';
-                        dashArray = '6, 6';
-                    } else if (leg.mode === 'land') {
-                        routeColor = '#F59E0B'; // Orange for land
-                        pinType = 'land';
-                        pinColor = '#F59E0B';
-                        dashArray = '6, 6';
-                    } else {
-                        routeColor = '#0284C7'; // Blue for sea
-                        pinType = 'sea';
-                        pinColor = '#0284C7';
-                        dashArray = '6, 6';
-                    }
-
-                    // Origin Pin (Teardrop with Dot)
-                    L.marker(originCoord, {
-                        icon: createModePinIcon(routeColor, pinType, true)
-                    }).bindPopup('<b>' + leg.origin.name + '</b><br><span class="text-xs text-slate-500">' + (leg.origin.city || '') + ' (' + (leg.origin.type || '') + ')</span>')
-                      .addTo(internalTrackingMap);
-
-                    // Destination Pin (Teardrop with Modal Icon)
-                    L.marker(destCoord, {
-                        icon: createModePinIcon(pinColor, pinType, false)
-                    }).bindPopup('<b>' + leg.destination.name + '</b><br><span class="text-xs text-slate-500">' + (leg.destination.city || '') + ' (' + (leg.destination.type || '') + ')</span>')
-                      .addTo(internalTrackingMap);
-
-                    // Route Polyline
-                    L.polyline([originCoord, destCoord], {
-                        color: routeColor,
-                        weight: 3.5,
-                        opacity: 0.88,
-                        dashArray: dashArray
-                    }).bindPopup('<b>Leg ' + leg.sequence + ': ' + leg.mode.toUpperCase() + '</b><br>' + leg.carrier + '<br>' + Number(leg.distance_km || 0).toFixed(0) + ' km')
-                      .addTo(internalTrackingMap);
+                Object.entries({
+                    esri_satellite: 'intMap_btnEsri',
+                    google_satellite: 'intMap_btnGoogle',
+                    vector: 'intMap_btnVector',
+                }).forEach(([key, btnId]) => {
+                    document.getElementById(btnId)?.addEventListener('click', () => window._intTrackingMap?.switchTile(key));
                 });
-
-                if (latLngs.length > 0) {
-                    internalMapBounds = L.latLngBounds(latLngs);
-                    internalTrackingMap.fitBounds(internalMapBounds, { padding: [50, 50], maxZoom: 8 });
-                } else {
-                    internalTrackingMap.setView([20.0, 15.0], 2);
-                }
 
                 window.resetInternalTrackingMap = function () {
-                    if (internalTrackingMap && internalMapBounds) {
-                        internalTrackingMap.invalidateSize();
-                        internalTrackingMap.fitBounds(internalMapBounds, { padding: [50, 50], maxZoom: 8 });
-                    }
+                    window._intTrackingMap?.fitAll();
                 };
-
-                setTimeout(function () {
-                    if (internalTrackingMap) {
-                        internalTrackingMap.invalidateSize();
-                    }
-                }, 200);
-
-                window.addEventListener('resize', function () {
-                    if (internalTrackingMap) internalTrackingMap.invalidateSize();
-                });
             });
         </script>
     @endif

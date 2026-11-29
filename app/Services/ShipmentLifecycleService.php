@@ -15,17 +15,17 @@ class ShipmentLifecycleService
      * and resumed back to IN_TRANSIT, CUSTOMS_CLEARANCE, etc.
      */
     protected static array $allowedTransitions = [
-        'CREATED' => ['BOOKED', 'PICKED_UP', 'CANCELLED'],
-        'BOOKED' => ['PICKED_UP', 'IN_TRANSIT', 'CANCELLED'],
-        'PICKED_UP' => ['IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
-        'IN_TRANSIT' => ['ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
-        'ARRIVED_AT_TRANSIT_HUB' => ['IN_TRANSIT', 'CUSTOMS_CLEARANCE', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
-        'CUSTOMS_CLEARANCE' => ['IN_TRANSIT', 'ARRIVED_AT_DESTINATION_TERMINAL', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
-        'ARRIVED_AT_DESTINATION_TERMINAL' => ['CUSTOMS_CLEARANCE', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
-        'AWAITING_CUSTOMER_PICKUP' => ['DELIVERED', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'CREATED' => ['BOOKED', 'PICKED_UP', 'IN_TRANSIT', 'CANCELLED'],
+        'BOOKED' => ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'CUSTOMS_CLEARANCE', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'PICKED_UP' => ['IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'IN_TRANSIT' => ['ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'ARRIVED_AT_TRANSIT_HUB' => ['IN_TRANSIT', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'CUSTOMS_CLEARANCE' => ['IN_TRANSIT', 'ARRIVED_AT_DESTINATION_TERMINAL', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'ARRIVED_AT_DESTINATION_TERMINAL' => ['IN_TRANSIT', 'CUSTOMS_CLEARANCE', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'AWAITING_CUSTOMER_PICKUP' => ['IN_TRANSIT', 'CUSTOMS_CLEARANCE', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
         'OUT_FOR_DELIVERY' => ['DELIVERED', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
-        'DELAYED' => ['IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
-        'DELIVERY_EXCEPTION' => ['IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELAYED', 'CANCELLED'],
+        'DELAYED' => ['IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'DELIVERY_EXCEPTION' => ['IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELAYED', 'CANCELLED'],
         'DELIVERED' => [], // Final terminal state
         'CANCELLED' => [], // Final terminal state
     ];
@@ -61,7 +61,7 @@ class ShipmentLifecycleService
     ): Shipment {
         if (!self::canTransition($shipment, $newStatus)) {
             throw ValidationException::withMessages([
-                'status' => "Invalid shipment transition from {$shipment->current_status} to {$newStatus}.",
+                'status' => __('Invalid shipment transition from :from to :to.', ['from' => $shipment->current_status, 'to' => $newStatus]),
             ]);
         }
 
@@ -136,10 +136,9 @@ class ShipmentLifecycleService
 
         // 1. Port/Terminal destination check
         if (in_array($destType, ['seaport_terminal', 'airport_terminal'], true)) {
-            // Must have handover/collection confirmation
             if (empty($eventData['receiver_name']) && empty($eventData['proof_notes'])) {
                 throw ValidationException::withMessages([
-                    'delivery_confirmation' => 'Terminal/Port delivery requires collection or handover confirmation notes or authorized consignee name.',
+                    'delivery_confirmation' => __('Terminal/Port delivery requires collection or handover confirmation notes or authorized consignee name.'),
                 ]);
             }
         }
@@ -148,7 +147,7 @@ class ShipmentLifecycleService
         if ($serviceCode === 'B2B' || in_array($destType, ['business_warehouse', 'fulfillment_center'], true)) {
             if (empty($eventData['receiver_name']) && empty($shipment->proof_of_delivery_receiver_name)) {
                 throw ValidationException::withMessages([
-                    'receiver_name' => 'B2B warehouse receiving requires the name of the warehouse receiving officer or dock manager.',
+                    'receiver_name' => __('B2B warehouse receiving requires the name of the warehouse receiving officer or dock manager.'),
                 ]);
             }
         }

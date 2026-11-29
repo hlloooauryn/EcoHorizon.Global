@@ -66,7 +66,7 @@ class UserController extends Controller
 
         AuditLog::log('CREATE', $user, "Created user {$user->email} with role {$user->role}.");
 
-        return redirect()->route('admin.users.index')->with('success', "User {$user->email} created successfully.");
+        return redirect()->route('admin.users.index')->with('success', __('User :email created successfully.', ['email' => $user->email]));
     }
 
     public function edit(User $user)
@@ -103,13 +103,13 @@ class UserController extends Controller
 
         AuditLog::log('UPDATE', $user, "Updated user {$user->email}.", $old, $user->toArray());
 
-        return redirect()->route('admin.users.index')->with('success', "User {$user->email} updated.");
+        return redirect()->route('admin.users.index')->with('success', __('User :email updated.', ['email' => $user->email]));
     }
 
     public function toggleStatus(User $user)
     {
         if ($user->id === auth()->id()) {
-            return back()->with('error', 'You cannot change your own account status.');
+            return back()->with('error', __('You cannot change your own account status.'));
         }
 
         $old = $user->status;
@@ -118,7 +118,7 @@ class UserController extends Controller
 
         AuditLog::log('UPDATE', $user, "Changed status of {$user->email} from {$old} to {$user->status}.");
 
-        return back()->with('success', "User status updated to {$user->status}.");
+        return back()->with('success', __('User status updated to :status.', ['status' => $user->status]));
     }
 }
 

@@ -29,7 +29,12 @@ class DeliveryConfirmationController extends Controller
             'is_customer_visible' => true,
         ];
 
-        ShipmentLifecycleService::transition($shipment, 'DELIVERED', $eventData);
+        try {
+            ShipmentLifecycleService::transition($shipment, 'DELIVERED', $eventData);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $errorMessage = implode(' ', array_map(fn($err) => implode(', ', (array) $err), $e->errors()));
+            return back()->with('error', $errorMessage)->withInput();
+        }
 
         // Mark remaining pending/in-transit legs as completed
         foreach ($shipment->transportLegs as $leg) {
@@ -40,7 +45,7 @@ class DeliveryConfirmationController extends Controller
             }
         }
 
-        return back()->with('success', "Final delivery confirmed and verified for shipment {$shipment->tracking_number}.");
+        return back()->with('success', __('Final delivery confirmed and verified for shipment :number.', ['number' => $shipment->tracking_number]));
     }
 }
 

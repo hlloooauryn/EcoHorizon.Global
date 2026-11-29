@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Shipment;
+use App\Models\TransportLeg;
 use App\Services\ShipmentLifecycleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -40,13 +41,37 @@ class TrackingEventController extends Controller
             'receiver_name' => $validated['receiver_name'] ?? null,
         ];
 
-        ShipmentLifecycleService::transition(
-            $shipment,
-            $validated['new_status'],
-            $eventData
-        );
+        try {
+            ShipmentLifecycleService::transition(
+                $shipment,
+                $validated['new_status'],
+                $eventData
+            );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $errorMessage = implode(' ', array_map(fn($err) => implode(', ', (array) $err), $e->errors()));
+            return back()->with('error', $errorMessage)->withInput();
+        }
 
-        return back()->with('success', "Tracking event recorded. Status updated to {$validated['new_status']}.");
+        // Synchronize TransportLeg status automatically if transport_leg_id is provided
+        if (!empty($validated['transport_leg_id'])) {
+            $leg = TransportLeg::where('shipment_id', $shipment->id)->find($validated['transport_leg_id']);
+            if ($leg) {
+                $completeEvents = ['ARRIVED_HUB', 'HUB_ARRIVAL', 'ARRIVED_TERMINAL', 'CUSTOMS_CLEARED', 'HANDOVER'];
+                if (in_array($validated['event_type'], $completeEvents, true) || in_array($validated['new_status'], ['ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL'], true)) {
+                    $leg->status = 'COMPLETED';
+                    $leg->actual_arrival = $leg->actual_arrival ?? now();
+                    $leg->save();
+                } elseif (in_array($validated['event_type'], ['DEPARTURE', 'PICKUP', 'OUT_FOR_DELIVERY'], true) || in_array($validated['new_status'], ['PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'], true)) {
+                    if ($leg->status === 'PENDING') {
+                        $leg->status = 'IN_TRANSIT';
+                        $leg->actual_departure = $leg->actual_departure ?? now();
+                        $leg->save();
+                    }
+                }
+            }
+        }
+
+        return back()->with('success', __('Tracking event recorded. Status updated to :status.', ['status' => $validated['new_status']]));
     }
 }
 

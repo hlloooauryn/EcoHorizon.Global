@@ -14,22 +14,84 @@
 .leaflet-container {
     font-family: inherit;
     z-index: 10;
+    background: #08162b;
+    touch-action: none;
 }
 
-.custom-pulse-dot {
+.ehg-glow-marker {
+    background: transparent !important;
+    border: none !important;
+}
+
+.ehg-glow-dot {
     position: relative;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    border: 2px solid #ffffff;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
 }
 
-.custom-pulse-dot::after {
+.ehg-glow-dot.is-pulsing::before {
     content: '';
     position: absolute;
-    width: 100%;
-    height: 100%;
-    top: 0;
-    left: 0;
-    border-radius: 50%;
-    animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+    inset: -6px;
+    border-radius: 9999px;
+    border: 2px solid var(--ehg-glow, rgba(2, 132, 199, 0.55));
+    background: var(--ehg-glow-bg, rgba(2, 132, 199, 0.22));
+    animation: ehgPulseRing 2.1s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    pointer-events: none;
+}
+
+.ehg-dest-diamond {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 2px solid #ffffff;
+    transform: translate(-50%, -50%) rotate(45deg);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ehg-dest-diamond-inner {
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background: #ffffff;
+}
+
+.ehg-waypoint-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    border: 1.5px solid #ffffff;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.45);
+    cursor: pointer;
+}
+
+@keyframes ehgPulseRing {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.95;
+    }
+    70%, 100% {
+        transform: scale(1.75);
+        opacity: 0;
+    }
+}
+
+.ehg-leaflet-popup .leaflet-popup-content-wrapper {
+    border-radius: 14px;
+    padding: 4px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.ehg-leaflet-popup .leaflet-popup-tip {
+    background: #ffffff;
 }

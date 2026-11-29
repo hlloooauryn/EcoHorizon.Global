@@ -12,7 +12,7 @@ EcoHorizon Global is engineered as a modern, maintainable Laravel 11 enterprise 
 flowchart TD
     subgraph ClientLayer ["Client & Presentation Layer"]
         BrowserUI["Web Browser (Responsive Blade + Tailwind CSS)"]
-        LeafletMap["Interactive Geo Engine (Leaflet.js + OpenStreetMap)"]
+        LeafletMap["Interactive Geo Engine (Leaflet.js + Esri World Imagery)"]
         ChartEngine["Analytics Engine (Chart.js)"]
         RestClients["External REST Clients / Mobile / Postman"]
     end
@@ -229,9 +229,9 @@ The platform queries live weather conditions at origin, destination, and transit
 - **WMO Code Translation**: Automatically converts WMO codes (0 = Clear sky, 61 = Rain, 95 = Thunderstorm, etc.) into human-readable descriptions, icons, and severity tags.
 - **Fail-Safe Offline Mode**: If the academic demonstration environment is disconnected from the internet or rate-limited, `ExternalWeatherService` gracefully falls back to deterministic, geographically plausible weather states without throwing unhandled exceptions or stalling the user interface.
 
-### 5.2. OpenStreetMap & Leaflet.js
-- Maps are rendered in the browser using Leaflet.js (`v1.9.4`) with free OpenStreetMap tiles (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`).
-- Polylines dynamically connect origin, transit hubs, and destination coordinates with color-coded modes (Cyan for Sea, Amber for Land, Sky Blue for Air).
+### 5.2. Esri World Imagery & Leaflet.js
+- Maps are rendered in the browser using Leaflet.js (`v1.9.4`) with high-resolution satellite tiles from Esri World Imagery (`&copy; Esri &mdash; Earthstar Geographics`) and optional Carto Voyager vector styling.
+- Polylines dynamically connect origin, transit hubs, and destination coordinates with color-coded modes (Blue for Sea, Pink for Air, Orange for Land, Green for Delivered, Red for Delayed).
 
 ---
 

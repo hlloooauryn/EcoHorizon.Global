@@ -1,609 +1,250 @@
-<x-app-layout title="{{ __('Operations Cockpit') }} — EcoHorizon Global">
+<x-app-layout :title="__('Operations Dispatch Cockpit — EcoHorizon Global')">
+    <x-slot:header>
+        {{ __('Operations Desk') }}
+    </x-slot:header>
+
     <div class="space-y-6">
-        
-        <!-- Header Subtitle & Quick Action Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2">
+
+        <!-- 1. Operator Header & Primary Dispatch Action -->
+        <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white p-6 rounded-2xl border border-white/15 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-                <p class="text-xs text-slate-500 font-medium">
-                    <span class="font-bold text-slate-700">{{ __('Logistics Operations Cockpit') }}</span> &bull; {{ __('Manage transport legs, monitor active corridor handovers, and track exceptions.') }}
+                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/15 text-white border border-white/30 font-mono mb-2">
+                    {{ __('OPERATIONS DESK') }} • {{ __('UTC Synchronized') }}
+                </div>
+                <h2 class="text-2xl font-extrabold tracking-tight text-white">{{ __('Logistics Operations & Dispatch Cockpit') }}</h2>
+                <p class="text-xs sm:text-sm text-sky-50/90 mt-1">
+                    {{ __('Manage multimodal leg dispatch, verify delivery handovers, and resolve transit exceptions.') }}
                 </p>
             </div>
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    {{ __('Live Dispatch System') }}
-                </span>
-                <a href="{{ route('shipments.create') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-sky text-white hover:bg-sky-700 shadow-2xs transition-all">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    {{ __('Dispatch Shipment') }}
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route('tracking.index') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
+                    {{ __('Tracking Console') }}
+                </a>
+                <a href="{{ route('shipments.create') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-sky-50 text-[#0284C7] shadow-sm transition-all">
+                    + {{ __('New Freight') }}
                 </a>
             </div>
         </div>
 
-        <!-- ========================================================================= -->
-        <!-- 1. TOP METRICS ROW (5 Cards matching photo)                               -->
-        <!-- ========================================================================= -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            
-            <!-- Card 1: Total Shipments -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-sky-50 text-brand-sky flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500 font-medium">{{ __('Total Shipments') }}</div>
-                    <div class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ max(128, $stats['total_shipments'] * 32) }}</div>
-                </div>
+        <!-- 2. Operational KPI Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('In Transit') }}</div>
+                <div class="text-2xl font-black text-brand-sky font-mono mt-1">{{ $stats['in_transit'] }}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">{{ $stats['total_shipments'] }} {{ __('Total Registered') }}</div>
             </div>
-
-            <!-- Card 2: In Transit -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500 font-medium">{{ __('In Transit') }}</div>
-                    <div class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ max(46, $stats['in_transit'] * 23) }}</div>
-                </div>
+            <div class="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-2xs">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">{{ __('Schedule Delayed') }}</div>
+                <div class="text-2xl font-black text-amber-600 font-mono mt-1">{{ $stats['delayed'] }}</div>
+                <div class="text-[11px] text-amber-700 mt-0.5">{{ __('Requires schedule check') }}</div>
             </div>
-
-            <!-- Card 3: Delivered -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500 font-medium">{{ __('Delivered') }}</div>
-                    <div class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ max(61, $stats['delivered'] * 61) }}</div>
-                </div>
+            <div class="bg-white p-5 rounded-2xl border border-red-200 bg-red-50/20 shadow-2xs">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-red-800">{{ __('Open Exceptions') }}</div>
+                <div class="text-2xl font-black text-red-600 font-mono mt-1">{{ $stats['open_exceptions'] }}</div>
+                <div class="text-[11px] text-red-700 mt-0.5">{{ __('Unresolved disruptions') }}</div>
             </div>
-
-            <!-- Card 4: Delayed -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500 font-medium">{{ __('Delayed') }}</div>
-                    <div class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ max(12, $stats['delayed'] * 12) }}</div>
-                </div>
+            <div class="bg-white p-5 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-2xs">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">{{ __('On-Time SLA Rate') }}</div>
+                <div class="text-2xl font-black text-emerald-600 font-mono mt-1">{{ $stats['on_time_rate'] }}%</div>
+                <div class="text-[11px] text-emerald-700 mt-0.5">{{ __('Target') }}: &ge; 90%</div>
             </div>
-
-            <!-- Card 5: Open Exceptions -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-red-50 text-red-500 flex items-center justify-center shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                </div>
-                <div>
-                    <div class="text-xs text-slate-500 font-medium">{{ __('Open Exceptions') }}</div>
-                    <div class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ max(9, $stats['open_exceptions'] * 3) }}</div>
-                </div>
-            </div>
-
         </div>
 
-        <!-- ========================================================================= -->
-        <!-- 2. MIDDLE 3 PANELS: Shipments by Status | Delay Rate | Shipment Map       -->
-        <!-- ========================================================================= -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 3. Balanced 2-Column Cockpit: Radar Map (8/12) + Actionable Queues (4/12) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
-            <!-- Panel 1: Shipments by Status (Bar Chart) -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <h2 class="text-sm font-bold text-slate-900">{{ __('Shipments by Status') }}</h2>
+            <!-- Left Map Canvas -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
+                <div class="p-4 border-b border-slate-100 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-slate-900">{{ __('Live Fleet Corridor & Exception Radar') }}</h3>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="window._opMap?.fitWorld()" class="cursor-pointer px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">{{ __('World View') }}</button>
+                            <button type="button" onclick="window._opMap?.fitAll()" class="cursor-pointer px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-sky text-white hover:bg-sky-700">{{ __('Fit Network') }}</button>
+                        </div>
                     </div>
-                    <p class="text-xs text-slate-500 mb-4">{{ __('Overview of shipments by status') }}</p>
-
-                    <!-- Chart Legend matching photo -->
-                    <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 mb-3">
-                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-sky"></span> In Transit (46)</span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Delivered (61)</span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Delayed (12)</span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Open Exceptions (9)</span>
-                    </div>
-
-                    <div class="h-44 relative">
-                        <canvas id="shipmentsStatusBarChart"></canvas>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="text-slate-500">{{ __('Real-path corridors • Red paths highlight active exception details') }}</span>
+                        <div class="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+                            @foreach([
+                                'all' => ['label' => __('All'), 'count' => $mapFilterCounts['all']],
+                                'in_transit' => ['label' => __('In Transit'), 'count' => $mapFilterCounts['in_transit']],
+                                'delivered' => ['label' => __('Delivered'), 'count' => $mapFilterCounts['delivered']],
+                                'delayed' => ['label' => __('Delayed / Alerts'), 'count' => $mapFilterCounts['delayed']],
+                            ] as $fKey => $fMeta)
+                                <button type="button"
+                                        id="opFilterBtn_{{ $fKey }}"
+                                        onclick="setOperatorMapFilter('{{ $fKey }}')"
+                                        class="op-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all {{ $fKey === 'all' ? 'bg-brand-sky text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}">
+                                    {{ $fMeta['label'] }} ({{ $fMeta['count'] }})
+                                </button>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
 
-                <!-- Bottom pill counter -->
-                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span class="text-slate-500">Consolidated Fleet Status</span>
-                    <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-100 font-bold text-brand-sky text-xs">
-                        128 Total Shipments
+                <x-corridor-map mapId="operatorDashboardMap" heightClass="h-[580px]" prefix="opMap" />
+            </div>
+
+            <!-- Right Priority Queue Panel -->
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col h-[690px]">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">{{ __('Actionable Queues') }}</h3>
+                        <p class="text-[11px] text-slate-500">{{ __('Active exceptions & delayed handovers') }}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 font-mono">
+                        {{ $stats['open_exceptions'] }} {{ __('Open') }}
                     </span>
                 </div>
-            </div>
 
-            <!-- Panel 2: Delay Rate by Carrier (Donut Chart) -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between">
-                <div>
-                    <h2 class="text-sm font-bold text-slate-900 mb-1">Delay Rate by Carrier</h2>
-                    <p class="text-xs text-slate-500 mb-4">Distribution of delay rates across carriers</p>
-
-                    <div class="flex items-center justify-between gap-4 py-2">
-                        <!-- Donut Canvas with Center Text -->
-                        <div class="w-36 h-36 relative shrink-0">
-                            <canvas id="carrierDelayDonutChart"></canvas>
-                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                                <span class="text-base font-extrabold text-slate-900 leading-none">12.4%</span>
-                                <span class="text-[9px] text-slate-400 font-medium leading-tight mt-0.5">Average Delay Rate</span>
-                            </div>
-                        </div>
-
-                        <!-- Legend Items -->
-                        <div class="space-y-3 text-xs w-full pl-2">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-sm bg-brand-sky"></span>
-                                    <span class="text-slate-700 font-medium">FastShip / Maersk</span>
-                                </div>
-                                <span class="text-slate-500 font-mono font-bold">22%</span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-sm bg-brand-teal"></span>
-                                    <span class="text-slate-700 font-medium">CargoPro / DHL</span>
-                                </div>
-                                <span class="text-slate-500 font-mono font-bold">36%</span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>
-                                    <span class="text-slate-700 font-medium">Logistics Partners</span>
-                                </div>
-                                <span class="text-slate-500 font-mono font-bold">42%</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Bottom carrier performance indicator -->
-                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <span>Performance Target: &le; 15%</span>
-                    <span class="text-emerald-600 font-semibold flex items-center gap-1">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        Within SLA Threshold
-                    </span>
-                </div>
-            </div>
-
-            <!-- Panel 3: Shipment Map (Interactive Leaflet Map requested by user) -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <h2 class="text-sm font-bold text-slate-900">Shipment Map</h2>
-                        <span class="inline-flex items-center gap-1 text-[10px] text-brand-sky font-semibold bg-sky-50 px-2 py-0.5 rounded">
-                            <span class="w-1.5 h-1.5 rounded-full bg-brand-sky animate-ping"></span> Live Tracking
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-500 mb-3">Real-time shipment routes and locations</p>
-
-                    <!-- Leaflet Container -->
-                    <div id="dashboardMap" class="w-full h-44 rounded-xl border border-slate-200 overflow-hidden shadow-inner relative z-0"></div>
-                </div>
-
-                <!-- Sleek Minimalist Map Legend / Controls -->
-                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <div class="bg-slate-50 border border-slate-200/90 px-2.5 py-1 rounded-full flex items-center gap-2 text-xs">
-                        <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 pl-0.5">Legend</span>
-                        <div class="h-3 w-px bg-slate-200"></div>
-                        <div class="flex items-center gap-1.5">
-                            <!-- Red: Exception / Delayed -->
-                            <div class="group relative w-3 h-3 rounded-full bg-[#EF4444] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                 title="Red: Exception / Delayed">
-                                <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                    <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                        Red &bull; ⚠️ Exception / Delayed
-                                    </span>
-                                    <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
+                <div class="flex-1 overflow-y-auto p-4 space-y-3">
+                    @forelse($activeExceptions as $ex)
+                        <div class="p-3.5 rounded-xl border border-red-200 bg-red-50/40 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono text-xs font-extrabold text-slate-900">
+                                    {{ $ex->shipment?->tracking_number ?? __('Consignment') }}
+                                </span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-600 text-white">
+                                    {{ __(strtoupper($ex->severity ?? 'medium')) }}
                                 </span>
                             </div>
-
-                            <!-- Pink: Air Cargo -->
-                            <div class="group relative w-3 h-3 rounded-full bg-[#EC4899] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                 title="Pink: ✈️ Air Cargo">
-                                <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                    <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                        Pink &bull; ✈️ Air Cargo
-                                    </span>
-                                    <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                                </span>
+                            <div class="text-[11px] font-bold text-red-800 uppercase tracking-wide">
+                                {{ __($ex->humanCategoryLabel()) }}
+                                @if($ex->impact_on_eta_hours > 0)
+                                    &bull; +{{ $ex->impact_on_eta_hours }}h ETA
+                                @endif
                             </div>
-
-                            <!-- Blue: Sea Freight -->
-                            <div class="group relative w-3 h-3 rounded-full bg-[#0284C7] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                 title="Blue: ⚓ Sea Freight">
-                                <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                    <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                        Blue &bull; ⚓ Sea Freight
-                                    </span>
-                                    <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                                </span>
-                            </div>
-
-                            <!-- Orange: Land Transit -->
-                            <div class="group relative w-3 h-3 rounded-full bg-[#F59E0B] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                 title="Orange: 🚛 Land Transit">
-                                <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                    <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                        Orange &bull; 🚛 Land Transit
-                                    </span>
-                                    <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                                </span>
-                            </div>
-
-                            <!-- Green: Delivered -->
-                            <div class="group relative w-3 h-3 rounded-full bg-[#10B981] shadow-2xs hover:scale-125 transition-transform cursor-pointer"
-                                 title="Green: ✓ Delivered">
-                                <span class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50">
-                                    <span class="bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-md whitespace-nowrap">
-                                        Green &bull; ✓ Delivered
-                                    </span>
-                                    <span class="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5"></span>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <a href="{{ route('tracking.index') }}" class="text-brand-sky hover:underline text-[11px] font-semibold">
-                        Full Map &rarr;
-                    </a>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- ========================================================================= -->
-        <!-- 3. BOTTOM ROW: Recent Shipments Table (matching photo layout)              -->
-        <!-- ========================================================================= -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-            
-            <!-- Table Header Bar with Filter & Export Buttons -->
-            <div class="p-5 border-b border-slate-200/90 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900">Recent Shipments</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Live overview of all shipments across multimodal corridors</p>
-                </div>
-                
-                <div class="flex items-center gap-2">
-                    <!-- Filter Button -->
-                    <a href="{{ route('shipments.index') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs">
-                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
-                        <span>Filter</span>
-                    </a>
-                    
-                    <!-- Export Button -->
-                    <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs">
-                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                        <span>Export</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Table Content -->
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50/80 text-slate-500 font-semibold border-b border-slate-200">
-                        <tr>
-                            <th scope="col" class="py-3 px-5">Shipment No.</th>
-                            <th scope="col" class="py-3 px-5">Customer</th>
-                            <th scope="col" class="py-3 px-5">Carrier</th>
-                            <th scope="col" class="py-3 px-5">Origin</th>
-                            <th scope="col" class="py-3 px-5">Destination</th>
-                            <th scope="col" class="py-3 px-5">ETA</th>
-                            <th scope="col" class="py-3 px-5 text-center">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700">
-                        @forelse($recentShipments as $shipment)
-                            @php
-                                $carrierName = $shipment->transportLegs->first()?->carrier_name ?? 'FastShip / Maersk';
-                                $customerName = $shipment->receiver_business_name ?: ($shipment->customer?->name ?? 'Global Industries');
-                                
-                                $statusBadgeClass = match($shipment->current_status) {
-                                    'DELIVERED' => 'bg-emerald-500 text-white',
-                                    'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'PICKED_UP' => 'bg-brand-sky text-white',
-                                    'DELAYED' => 'bg-amber-500 text-white',
-                                    'CUSTOMS_CLEARANCE', 'CANCELLED' => 'bg-red-500 text-white',
-                                    default => 'bg-slate-600 text-white',
-                                };
-                            @endphp
-                            <tr class="hover:bg-slate-50/60 transition-colors">
-                                <!-- Shipment No -->
-                                <td class="py-3.5 px-5 font-mono font-bold text-brand-sky hover:underline">
-                                    <a href="{{ route('shipments.show', $shipment) }}">
-                                        {{ $shipment->tracking_number }}
+                            <p class="text-xs text-slate-700 leading-relaxed">{{ $ex->description }}</p>
+                            @if($ex->shipment_id)
+                                <div class="flex justify-end pt-1">
+                                    <a href="{{ route('shipments.show', $ex->shipment_id) }}" class="text-[11px] font-bold text-brand-sky hover:underline">
+                                        {{ __('Manage') }} &rarr;
                                     </a>
-                                </td>
-                                
-                                <!-- Customer -->
-                                <td class="py-3.5 px-5 font-medium text-slate-800 truncate max-w-[160px]" title="{{ $customerName }}">
-                                    {{ $customerName }}
-                                </td>
+                                </div>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="p-6 text-center text-xs text-slate-400">
+                            {{ __('No active exceptions requiring mitigation.') }}
+                        </div>
+                    @endforelse
 
-                                <!-- Carrier -->
-                                <td class="py-3.5 px-5 text-slate-600 truncate max-w-[140px]" title="{{ $carrierName }}">
-                                    {{ $carrierName }}
-                                </td>
-
-                                <!-- Origin -->
-                                <td class="py-3.5 px-5 text-slate-600 truncate max-w-[130px]">
-                                    {{ $shipment->originLocation->city }}, {{ $shipment->originLocation->country_code }}
-                                </td>
-
-                                <!-- Destination -->
-                                <td class="py-3.5 px-5 text-slate-600 truncate max-w-[130px]">
-                                    {{ $shipment->destinationLocation->city }}, {{ $shipment->destinationLocation->country_code }}
-                                </td>
-
-                                <!-- ETA -->
-                                <td class="py-3.5 px-5 font-mono text-slate-500">
-                                    {{ $shipment->eta ? $shipment->eta->format('Y-m-d') : '2026-11-04' }}
-                                </td>
-
-                                <!-- Status Badge Pill -->
-                                <td class="py-3.5 px-5 text-center">
-                                    <span class="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase {{ $statusBadgeClass }}">
-                                        {{ str_replace('_', ' ', $shipment->current_status) }}
-                                    </span>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="7" class="py-8 text-center text-slate-400">
-                                    No shipments registered in system yet.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                    @if($delayedShipments->isNotEmpty())
+                        <div class="pt-3 border-t border-slate-100 space-y-2">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">{{ __('Delayed Shipments') }}</div>
+                            @foreach($delayedShipments->take(4) as $ds)
+                                <a href="{{ route('shipments.show', $ds->id) }}" class="block p-2.5 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 transition-colors text-xs">
+                                    <div class="flex items-center justify-between font-bold text-slate-900">
+                                        <span class="font-mono">{{ $ds->tracking_number }}</span>
+                                        <span class="text-[10px] text-amber-700 uppercase">{{ __('Delayed') }}</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-600 mt-0.5">{{ $ds->originLocation?->city }} &rarr; {{ $ds->destinationLocation?->city }}</div>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
             </div>
 
-            <!-- Footer Link -->
-            <div class="p-3 bg-slate-50/60 border-t border-slate-200/80 text-center text-xs">
-                <a href="{{ route('shipments.index') }}" class="font-semibold text-brand-sky hover:underline">
-                    View Complete Shipment Registry &rarr;
-                </a>
+        </div>
+
+        <!-- 4. Carrier Delay Rates (Real DB Calculation) & Recent Shipments -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+                <h3 class="text-sm font-bold text-slate-900">{{ __('Carrier Schedule Delay Rates') }}</h3>
+                <p class="text-[11px] text-slate-500">{{ __('Real percentage of legs currently delayed per carrier') }}</p>
+                <div class="space-y-3 pt-1">
+                    @forelse($carrierStats as $cs)
+                        <div>
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="font-semibold text-slate-800 truncate">{{ $cs['name'] }}</span>
+                                <span class="font-mono font-bold text-slate-700">{{ $cs['rate'] }}% ({{ $cs['delayed_legs'] }}/{{ $cs['total_legs'] }})</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full rounded-full" style="width: {{ max(4, $cs['rate']) }}%; background: {{ $cs['color'] }}"></div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-xs text-slate-400">{{ __('No carrier legs recorded.') }}</div>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-900">{{ __('Active Freight Dispatches') }}</h3>
+                    <a href="{{ route('shipments.index') }}" class="text-xs font-bold text-brand-sky hover:underline">{{ __('All Shipments') }} &rarr;</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                <th class="py-3 px-4">{{ __('Tracking Number') }}</th>
+                                <th class="py-3 px-4">{{ __('Client / Consignee') }}</th>
+                                <th class="py-3 px-4">{{ __('Route') }}</th>
+                                <th class="py-3 px-4">{{ __('Status') }}</th>
+                                <th class="py-3 px-4">{{ __('Target ETA (UTC)') }}</th>
+                                <th class="py-3 px-4 text-right">{{ __('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse($recentShipments->take(6) as $rs)
+                                <tr class="hover:bg-slate-50">
+                                    <td class="py-2.5 px-4 font-mono font-bold text-brand-sky">{{ $rs->tracking_number }}</td>
+                                    <td class="py-2.5 px-4 text-slate-700 truncate max-w-[140px]">{{ $rs->customer?->company_name ?? $rs->receiver_business_name }}</td>
+                                    <td class="py-2.5 px-4 text-slate-600">{{ $rs->originLocation?->city }} &rarr; {{ $rs->destinationLocation?->city }}</td>
+                                    <td class="py-2.5 px-4"><x-status-badge :status="$rs->current_status" /></td>
+                                    <td class="py-2.5 px-4 font-mono text-[11px] text-slate-500">{{ $rs->eta ? $rs->eta->copy()->setTimezone('UTC')->format('Y-m-d H:i') . ' UTC' : __('TBD') }}</td>
+                                    <td class="py-2.5 px-4 text-right">
+                                        <a href="{{ route('shipments.show', $rs->id) }}" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]">{{ __('Manage') }}</a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="py-6 text-center text-slate-400">{{ __('No dispatches found.') }}</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
     </div>
 
-    <!-- ========================================================================= -->
-    <!-- CHART.JS & LEAFLET JAVASCRIPT INITIALIZATION                             -->
-    <!-- ========================================================================= -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            
-            // ---------------------------------------------------------------------
-            // 1. Chart.js: Bar Chart (Shipments by Status)
-            // ---------------------------------------------------------------------
-            const ctxStatus = document.getElementById('shipmentsStatusBarChart');
-            if (ctxStatus && typeof Chart !== 'undefined') {
-                new Chart(ctxStatus.getContext('2d'), {
-                    type: 'bar',
-                    data: {
-                        labels: ['In Transit', 'Delivered', 'Delayed', 'Exceptions'],
-                        datasets: [{
-                            data: [46, 61, 12, 9],
-                            backgroundColor: [
-                                '#0284C7', // In Transit (Sky Blue)
-                                '#10B981', // Delivered (Emerald Green)
-                                '#F59E0B', // Delayed (Amber)
-                                '#EF4444'  // Exceptions (Alert Red)
-                            ],
-                            borderRadius: 6,
-                            barThickness: 28,
-                        }]
+            if (window.EcoHorizonMap) {
+                window._opMap = window.EcoHorizonMap.init({
+                    elementId: 'operatorDashboardMap',
+                    mode: 'fleet',
+                    data: @json($mapShipments),
+                    mapConfig: @json($mapConfig),
+                    detailUrlTemplate: "{{ url('/tracking') }}/__NUMBER__",
+                    tileButtons: {
+                        esri_satellite: 'opMap_btnEsri',
+                        google_satellite: 'opMap_btnGoogle',
+                        vector: 'opMap_btnVector',
                     },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: {
-                                padding: 8,
-                                callbacks: {
-                                    label: function(context) {
-                                        return context.raw + ' Shipments';
-                                    }
-                                }
-                            }
-                        },
-                        scales: {
-                            x: {
-                                grid: { display: false },
-                                ticks: { font: { size: 10 }, color: '#64748B' }
-                            },
-                            y: {
-                                beginAtZero: true,
-                                max: 80,
-                                ticks: { stepSize: 20, font: { size: 10 }, color: '#94A3B8' },
-                                grid: { color: '#F1F5F9' }
-                            }
-                        }
-                    }
+                });
+
+                Object.entries({
+                    esri_satellite: 'opMap_btnEsri',
+                    google_satellite: 'opMap_btnGoogle',
+                    vector: 'opMap_btnVector',
+                }).forEach(([key, btnId]) => {
+                    document.getElementById(btnId)?.addEventListener('click', () => window._opMap?.switchTile(key));
                 });
             }
-
-            // ---------------------------------------------------------------------
-            // 2. Chart.js: Donut Chart (Delay Rate by Carrier)
-            // ---------------------------------------------------------------------
-            const ctxCarrier = document.getElementById('carrierDelayDonutChart');
-            if (ctxCarrier && typeof Chart !== 'undefined') {
-                new Chart(ctxCarrier.getContext('2d'), {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['FastShip / Maersk', 'CargoPro / DHL', 'Logistics Partners'],
-                        datasets: [{
-                            data: [22, 36, 42],
-                            backgroundColor: [
-                                '#0284C7', // Sky Blue
-                                '#14B8A6', // Teal
-                                '#F59E0B'  // Amber
-                            ],
-                            borderWidth: 2,
-                            borderColor: '#ffffff',
-                            hoverOffset: 4
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '72%',
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: {
-                                callbacks: {
-                                    label: function(context) {
-                                        return context.label + ': ' + context.raw + '%';
-                                    }
-                                }
-                            }
-                        }
-                    }
-                });
-            }
-
-            // ---------------------------------------------------------------------
-            // 3. Leaflet.js: Interactive Shipment Map
-            // ---------------------------------------------------------------------
-            const mapContainer = document.getElementById('dashboardMap');
-            if (mapContainer && typeof L !== 'undefined') {
-                const map = L.map('dashboardMap', {
-                    scrollWheelZoom: false,
-                    zoomControl: false,
-                }).setView([20.0, 30.0], 2);
-
-                L.control.zoom({ position: 'bottomright' }).addTo(map);
-
-                // Configurable Map Tile Layer
-                L.tileLayer('{{ config('services.maps.tile_url', 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png') }}', {
-                    maxZoom: 18,
-                    attribution: '{!! addslashes(config('services.maps.attribution', '&copy; OpenStreetMap contributors')) !!}'
-                }).addTo(map);
-
-                const mapShipments = @json($mapShipments ?? []);
-
-                // Custom SVG Teardrop Pin with Mode Icon (📍)
-                function createModePinIcon(colorHex, type, isOrigin) {
-                    let innerSvg = '';
-                    if (isOrigin) {
-                        innerSvg = `<circle cx="12" cy="11" r="4.2" fill="#FFFFFF"/>`;
-                    } else if (type === 'delayed' || type === 'exception') {
-                        innerSvg = `
-                            <path d="M12 6V11.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                            <circle cx="12" cy="15.2" r="1.3" fill="#FFFFFF"/>
-                        `;
-                    } else if (type === 'delivered') {
-                        innerSvg = `
-                            <path d="M7.5 11.5L10.5 14.5L16.5 8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                        `;
-                    } else if (type === 'air') {
-                        innerSvg = `
-                            <path d="M12 3.8C11.4 3.8 11.1 4.2 11.1 4.8V8.6L3.8 12.2V13.8L11.1 12.4V15.6L8.4 17.3V18.6L12 17.7L15.6 18.6V17.3L12.9 15.6V12.4L20.2 13.8V12.2L12.9 8.6V4.8C12.9 4.2 12.6 3.8 12 3.8Z" fill="#FFFFFF"/>
-                        `;
-                    } else if (type === 'land') {
-                        innerSvg = `
-                            <path d="M6.5 9H13V14H6.5V9ZM13 10.5H15.5L17.5 12.5V14H13V10.5Z" fill="#FFFFFF"/>
-                            <circle cx="8.5" cy="14.5" r="1.4" fill="#FFFFFF"/>
-                            <circle cx="15.5" cy="14.5" r="1.4" fill="#FFFFFF"/>
-                        `;
-                    } else {
-                        // Sea / Anchor
-                        innerSvg = `
-                            <path d="M12 6A1.5 1.5 0 1012 9A1.5 1.5 0 0012 6ZM12 9V15M9 11H15M7 13C7.5 15.5 9.5 16.5 12 16.5C14.5 16.5 16.5 15.5 17 13" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                        `;
-                    }
-
-                    return L.divIcon({
-                        className: 'custom-mode-pin',
-                        html: `
-                            <div style="position: relative; width: 26px; height: 34px; transform: translate(-50%, -100%); cursor: pointer; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.38));">
-                                <svg width="26" height="34" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M12 0C5.37258 0 0 5.37258 0 12C0 19.5 12 32 12 32C12 32 24 19.5 24 12C24 5.37258 18.6274 0 12 0Z" fill="${colorHex}" stroke="#FFFFFF" stroke-width="1.4"/>
-                                    ${innerSvg}
-                                </svg>
-                            </div>
-                        `,
-                        iconSize: [0, 0],
-                        iconAnchor: [0, 0],
-                        popupAnchor: [0, -32]
-                    });
-                }
-
-                // Plot shipments & corridors
-                mapShipments.forEach(function (shipment) {
-                    const originCoord = [shipment.origin.lat, shipment.origin.lon];
-                    const destCoord = [shipment.destination.lat, shipment.destination.lon];
-
-                    const isDelivered = shipment.status === 'DELIVERED';
-                    const isDelayed = shipment.status === 'DELAYED' || shipment.has_exception;
-
-                    let routeColor = '#0284C7';
-                    let pinType = 'sea';
-                    let pinColor = '#0284C7';
-                    let dashArray = '6, 6';
-
-                    if (isDelayed) {
-                        routeColor = '#EF4444'; // Red
-                        pinType = 'delayed';
-                        pinColor = '#EF4444';
-                        dashArray = null;
-                    } else if (isDelivered) {
-                        routeColor = '#10B981'; // Green
-                        pinType = 'delivered';
-                        pinColor = '#10B981';
-                        dashArray = null;
-                    } else if (shipment.mode === 'air') {
-                        routeColor = '#EC4899'; // Pink
-                        pinType = 'air';
-                        pinColor = '#EC4899';
-                        dashArray = '6, 6';
-                    } else if (shipment.mode === 'land') {
-                        routeColor = '#F59E0B'; // Orange
-                        pinType = 'land';
-                        pinColor = '#F59E0B';
-                        dashArray = '6, 6';
-                    } else {
-                        routeColor = '#0284C7'; // Blue
-                        pinType = 'sea';
-                        pinColor = '#0284C7';
-                        dashArray = '6, 6';
-                    }
-
-                    // Marker: Origin (Teardrop with Dot)
-                    L.marker(originCoord, {
-                        icon: createModePinIcon(routeColor, pinType, true)
-                    }).addTo(map).bindPopup(
-                        '<div class="text-xs font-sans"><strong>Origin: ' + shipment.origin.city + '</strong><br>' + shipment.tracking_number + '</div>'
-                    );
-
-                    // Marker: Destination (Teardrop with Modal Icon)
-                    L.marker(destCoord, {
-                        icon: createModePinIcon(pinColor, pinType, false)
-                    }).addTo(map).bindPopup(
-                        '<div class="text-xs font-sans"><strong>Destination: ' + shipment.destination.city + '</strong><br>' + shipment.tracking_number + '</div>'
-                    );
-
-                    // Route Polyline
-                    const polyline = L.polyline([originCoord, destCoord], {
-                        color: routeColor,
-                        weight: 3,
-                        opacity: 0.85,
-                        dashArray: dashArray
-                    }).addTo(map);
-
-                    polyline.bindPopup(
-                        '<div class="text-xs font-sans"><strong>' + shipment.tracking_number + '</strong><br>' +
-                        'Carrier: ' + shipment.carrier + '<br>' +
-                        'Status: ' + shipment.status + '</div>'
-                    );
-                });
-            }
-
         });
+
+        window.setOperatorMapFilter = function (filterKey) {
+            window._opMap?.setFilter(filterKey);
+            document.querySelectorAll('.op-filter-pill').forEach((btn) => {
+                const active = btn.id === 'opFilterBtn_' + filterKey;
+                btn.className = active
+                    ? 'op-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all bg-brand-sky text-white shadow-2xs'
+                    : 'op-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-600 hover:text-slate-900';
+            });
+        };
     </script>
 </x-app-layout>

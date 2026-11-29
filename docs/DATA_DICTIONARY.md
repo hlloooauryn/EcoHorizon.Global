@@ -12,13 +12,16 @@ The database design adheres to 3NF (Third Normal Form) principles with strict re
 | :--- | :--- | :--- | :--- |
 | **`users`** | System actors across 3 distinct roles (Admin, Operator, Customer). | `id` (BIGINT UNSIGNED) | 10 |
 | **`personal_access_tokens`** | Laravel Sanctum API authentication tokens. | `id` (BIGINT UNSIGNED) | 8 |
-| **`service_levels`** | Contractual delivery arrangements (`DOOR_TO_DOOR`, `DOOR_TO_PORT`, `PORT_TO_PORT`, `B2B`). | `id` (BIGINT UNSIGNED) | 8 |
+| **`service_levels`** | Contractual delivery arrangements (`DOOR_TO_PORT`, `PORT_TO_PORT`, `B2B`). | `id` (BIGINT UNSIGNED) | 8 |
 | **`locations`** | Global logistics nodes (Seaports, Airports, Warehouses, Terminals, Addresses). | `id` (BIGINT UNSIGNED) | 13 |
+| **`carriers`** | Ocean shipping lines, air cargo carriers, and rail/truck freight operators. | `id` (BIGINT UNSIGNED) | 9 |
 | **`carbon_emission_factors`** | GLEC Framework v3.0 emission baselines per mode and vessel/vehicle type. | `id` (BIGINT UNSIGNED) | 9 |
 | **`shipments`** | Master freight consignment records, status lifecycle, aggregated metrics. | `id` (BIGINT UNSIGNED) | 26 |
-| **`transport_legs`** | Sequential journey segments (Sea, Land, Air) with carrier and leg emissions. | `id` (BIGINT UNSIGNED) | 17 |
+| **`shipment_items`** | Itemized cargo packages, commodity breakdown, HS codes, and weights. | `id` (BIGINT UNSIGNED) | 9 |
+| **`transport_legs`** | Sequential journey segments (Sea, Land, Air) with carrier and leg emissions. | `id` (BIGINT UNSIGNED) | 18 |
 | **`tracking_events`** | Immutable milestone timeline entries with coordinates and proof data. | `id` (BIGINT UNSIGNED) | 13 |
-| **`delivery_exceptions`** | Operational disruptions, weather delays, and customs hold records with ETA impact. | `id` (BIGINT UNSIGNED) | 13 |
+| **`delivery_exceptions`** | Operational disruptions, weather delays, and customs hold records with ETA impact. | `id` (BIGINT UNSIGNED) | 15 |
+| **`notifications`** | In-app user notifications for milestone alerts and exception updates. | `id` (BIGINT UNSIGNED) | 8 |
 | **`audit_logs`** | Complete regulatory and compliance audit trail tracking model state changes. | `id` (BIGINT UNSIGNED) | 11 |
 
 ---
@@ -104,7 +107,25 @@ Geographic master data representing multimodal logistics nodes with precise coor
 
 ---
 
-### 2.5. `carbon_emission_factors`
+### 2.5. `carriers`
+Commercial transportation companies (shipping lines, airlines, road carriers) operating freight legs.
+
+| Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `id` | `BIGINT UNSIGNED` | No | Auto-increment | Primary Key | Unique carrier identifier. |
+| `name` | `VARCHAR(255)` | No | None | None | Commercial carrier name (e.g. "Maersk Line", "Lufthansa Cargo"). |
+| `code` | `VARCHAR(50)` | No | None | Unique Index | Standardized SCAC or ICAO code (e.g. `MAEU`, `DLH`). |
+| `transport_mode` | `VARCHAR(255)` | No | None | Index (`sea`, `air`, `land`, `multimodal`) | Primary operational transport mode. |
+| `contact_email` | `VARCHAR(255)` | Yes | `NULL` | None | Operational dispatch email. |
+| `contact_phone` | `VARCHAR(255)` | Yes | `NULL` | None | Operations center phone number. |
+| `website` | `VARCHAR(255)` | Yes | `NULL` | None | Carrier tracking / website URL. |
+| `is_active` | `BOOLEAN` | No | `true` | Index | Active carrier status flag. |
+| `created_at` | `TIMESTAMP` | Yes | `NULL` | None | Record creation timestamp. |
+| `updated_at` | `TIMESTAMP` | Yes | `NULL` | None | Record update timestamp. |
+
+---
+
+### 2.6. `carbon_emission_factors`
 GLEC Framework v3.0 emission intensity factors utilized for greenhouse gas (GHG) calculations.
 
 | Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
@@ -122,7 +143,7 @@ GLEC Framework v3.0 emission intensity factors utilized for greenhouse gas (GHG)
 
 ---
 
-### 2.6. `shipments`
+### 2.7. `shipments`
 The core entity capturing end-to-end multimodal consignments, cargo specs, parties, aggregated distance & carbon, and lifecycle progression.
 
 | Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
@@ -131,8 +152,8 @@ The core entity capturing end-to-end multimodal consignments, cargo specs, parti
 | `tracking_number` | `VARCHAR(255)` | No | None | Unique Index (`EHG-YYYYMMDD-XXXX`) | Public tracking code shared with customers. |
 | `customer_user_id` | `BIGINT UNSIGNED` | Yes | `NULL` | Foreign Key -> `users(id)` ON DELETE SET NULL | Customer account authorized to view shipment. |
 | `assigned_operator_id` | `BIGINT UNSIGNED` | Yes | `NULL` | Foreign Key -> `users(id)` ON DELETE SET NULL | Operations coordinator responsible for shipment. |
-| `service_level_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `service_levels(id)` | Contractual delivery arrangement. |
-| `destination_type` | `VARCHAR(255)` | No | None | None | Delivery destination type: `door_address`, `seaport_terminal`, `airport_terminal`, `business_warehouse`, `fulfillment_center`. |
+| `service_level_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `service_levels(id)` | Contractual delivery arrangement (`DOOR_TO_PORT`, `PORT_TO_PORT`, `B2B`). |
+| `destination_type` | `VARCHAR(255)` | No | None | None | Delivery destination type: `seaport_terminal`, `airport_terminal`, `business_warehouse`, `fulfillment_center`. |
 | `origin_location_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `locations(id)` | Initial pickup or departure origin node. |
 | `destination_location_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `locations(id)` | Ultimate contractual destination node. |
 | `sender_business_name` | `VARCHAR(255)` | No | None | None | Shipper legal company name. |
@@ -167,7 +188,25 @@ The core entity capturing end-to-end multimodal consignments, cargo specs, parti
 
 ---
 
-### 2.7. `transport_legs`
+### 2.8. `shipment_items`
+Itemized manifest packages, commodity components, HS tariff codes, and physical dimensions belonging to a shipment.
+
+| Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `id` | `BIGINT UNSIGNED` | No | Auto-increment | Primary Key | Unique item identifier. |
+| `shipment_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `shipments(id)` ON DELETE CASCADE | Parent consignment reference. |
+| `item_description` | `VARCHAR(255)` | No | None | None | Description of commodity/package item. |
+| `quantity` | `INT` | No | `1` | None | Number of units/packages. |
+| `weight_kg` | `DECIMAL(10, 2)` | No | None | None | Unit/total package weight in kilograms. |
+| `volume_cbm` | `DECIMAL(10, 3)` | Yes | `NULL` | None | Package volume in cubic meters. |
+| `package_type` | `VARCHAR(100)` | Yes | `'Box'` | None | Packaging form (Box, Drum, Pallet, Crate). |
+| `hs_code` | `VARCHAR(20)` | Yes | `NULL` | None | Harmonized System (HS) customs tariff code. |
+| `created_at` | `TIMESTAMP` | Yes | `NULL` | None | Record creation timestamp. |
+| `updated_at` | `TIMESTAMP` | Yes | `NULL` | None | Record update timestamp. |
+
+---
+
+### 2.9. `transport_legs`
 Individual sequential transport segments composing the multimodal freight journey.
 
 | Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
@@ -176,6 +215,7 @@ Individual sequential transport segments composing the multimodal freight journe
 | `shipment_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `shipments(id)` ON DELETE CASCADE | Parent shipment reference. |
 | `sequence_number` | `INT` | No | `1` | None | Sequential order of the leg ($1, 2, 3, \dots$). |
 | `transport_mode` | `VARCHAR(255)` | No | None | Index (`sea`, `land`, `air`) | Physical mode of transit. |
+| `carrier_id` | `BIGINT UNSIGNED` | Yes | `NULL` | Foreign Key -> `carriers(id)` ON DELETE SET NULL | Operating carrier reference. |
 | `origin_location_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `locations(id)` | Leg departure hub or facility. |
 | `destination_location_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `locations(id)` | Leg destination hub or facility. |
 | `carrier_name` | `VARCHAR(255)` | No | None | None | Operating carrier (e.g. Maersk, DHL Freight, Lufthansa Cargo). |
@@ -195,7 +235,7 @@ Individual sequential transport segments composing the multimodal freight journe
 
 ---
 
-### 2.8. `tracking_events`
+### 2.10. `tracking_events`
 Milestone tracking events recorded sequentially to construct the shipment timeline and Leaflet map trajectory.
 
 | Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
@@ -203,7 +243,7 @@ Milestone tracking events recorded sequentially to construct the shipment timeli
 | `id` | `BIGINT UNSIGNED` | No | Auto-increment | Primary Key | Unique tracking event ID. |
 | `shipment_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `shipments(id)` ON DELETE CASCADE | Parent shipment reference. |
 | `transport_leg_id` | `BIGINT UNSIGNED` | Yes | `NULL` | Foreign Key -> `transport_legs(id)` ON DELETE SET NULL | Associated transport leg if event occurred during a specific segment. |
-| `event_type` | `VARCHAR(255)` | No | None | Index | Machine-readable event tag (e.g. `DEPARTED`, `ARRIVED_AT_TERMINAL`, `CUSTOMS_CLEARED`, `DELIVERED`). |
+| `event_type` | `VARCHAR(255)` | No | None | Index | Machine-readable event tag (e.g. `CREATED`, `DEPARTED`, `ARRIVED_HUB`, `ARRIVED_TERMINAL`, `DELIVERED`). |
 | `status_after_event` | `VARCHAR(255)` | No | None | None | Resulting shipment lifecycle status after this milestone. |
 | `event_time` | `DATETIME` | No | None | Index | Real-world occurrence timestamp of the milestone. |
 | `location_name` | `VARCHAR(255)` | No | None | None | Display name of the facility or city. |
@@ -218,7 +258,7 @@ Milestone tracking events recorded sequentially to construct the shipment timeli
 
 ---
 
-### 2.9. `delivery_exceptions`
+### 2.11. `delivery_exceptions`
 Captures delays, weather interruptions, cargo damages, customs holds, and operational anomalies.
 
 | Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
@@ -226,12 +266,14 @@ Captures delays, weather interruptions, cargo damages, customs holds, and operat
 | `id` | `BIGINT UNSIGNED` | No | Auto-increment | Primary Key | Unique exception identifier. |
 | `shipment_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `shipments(id)` ON DELETE CASCADE | Parent shipment reference. |
 | `transport_leg_id` | `BIGINT UNSIGNED` | Yes | `NULL` | Foreign Key -> `transport_legs(id)` ON DELETE SET NULL | Associated segment where disruption occurred. |
-| `category` | `VARCHAR(255)` | No | None | Index | Category: `weather_disruption`, `transport_delay`, `damaged_cargo`, `missing_documentation`, `customs_clearance_issue`, `failed_delivery_attempt`, `other_operational_issue`. |
-| `severity` | `VARCHAR(255)` | No | `'medium'` | Index (`low`, `medium`, `high`, `critical`) | Disruption impact severity level. |
+| `category` | `VARCHAR(255)` | No | None | Index | Standardized categories: `weather_disruption`, `transport_delay`, `damaged_cargo`, `missing_documentation`, `customs_clearance_issue`, `failed_delivery_attempt`, `other_operational_issue`. |
+| `status` | `VARCHAR(50)` | No | `'OPEN'` | Index (`OPEN`, `INVESTIGATING`, `RESOLVED`) | Current lifecycle state of the disruption incident. |
+| `detected_at` | `DATETIME` | Yes | `NULL` | None | Exact timestamp when disruption was detected. |
+| `severity` | `VARCHAR(255)` | No | `'medium'` | Index (`low`, `medium`, `high`, `critical`) | Disruption impact severity level (0-6h LOW, 6-24h MEDIUM, >24h HIGH). |
 | `description` | `TEXT` | No | None | None | Detailed factual description of the disruption. |
 | `action_taken` | `TEXT` | Yes | `NULL` | None | Corrective actions executed (e.g. vessel rerouting, expedited document submission). |
 | `assigned_operator_id` | `BIGINT UNSIGNED` | Yes | `NULL` | Foreign Key -> `users(id)` ON DELETE SET NULL | Operator tasked with exception mitigation. |
-| `is_resolved` | `BOOLEAN` | No | `false` | Index | Resolution status flag. |
+| `is_resolved` | `BOOLEAN` | No | `false` | Index | Quick boolean resolution flag. |
 | `resolved_at` | `DATETIME` | Yes | `NULL` | None | Timestamp of formal exception resolution. |
 | `resolution_notes` | `TEXT` | Yes | `NULL` | None | Post-incident resolution summary. |
 | `impact_on_eta_hours` | `INT` | No | `0` | None | Estimated schedule delay added to shipment ETA in hours. |
@@ -241,7 +283,25 @@ Captures delays, weather interruptions, cargo damages, customs holds, and operat
 
 ---
 
-### 2.10. `audit_logs`
+### 2.12. `notifications`
+In-app user notifications dispatched to customers and operators upon milestone arrivals and exception status changes.
+
+| Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `id` | `BIGINT UNSIGNED` | No | Auto-increment | Primary Key | Unique notification identifier. |
+| `user_id` | `BIGINT UNSIGNED` | No | None | Foreign Key -> `users(id)` ON DELETE CASCADE | Recipient user account. |
+| `shipment_id` | `BIGINT UNSIGNED` | Yes | `NULL` | Foreign Key -> `shipments(id)` ON DELETE CASCADE | Related shipment consignment. |
+| `type` | `VARCHAR(100)` | No | None | Index | Event type: `STATUS_UPDATE`, `EXCEPTION_RAISED`, `EXCEPTION_RESOLVED`, `DELIVERY_CONFIRMED`. |
+| `title` | `VARCHAR(255)` | No | None | None | Concise notification alert heading. |
+| `message` | `TEXT` | No | None | None | Full informative message text. |
+| `is_read` | `BOOLEAN` | No | `false` | Index | Read/unread flag. |
+| `read_at` | `DATETIME` | Yes | `NULL` | None | Timestamp when recipient opened the notification. |
+| `created_at` | `TIMESTAMP` | Yes | `NULL` | None | Notification creation timestamp. |
+| `updated_at` | `TIMESTAMP` | Yes | `NULL` | None | Notification update timestamp. |
+
+---
+
+### 2.13. `audit_logs`
 Provides an immutable compliance trail of state modifications and sensitive operational actions.
 
 | Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
@@ -263,7 +323,7 @@ Provides an immutable compliance trail of state modifications and sensitive oper
 ## 3. Database Integrity & Design Rules
 
 1. **Service Level vs Status Decoupling**:
-   - `service_levels` determines the *delivery contract* (`DOOR_TO_DOOR`, `DOOR_TO_PORT`, `PORT_TO_PORT`, `B2B`).
+   - `service_levels` determines the *delivery contract* (`DOOR_TO_PORT`, `PORT_TO_PORT`, `B2B`).
    - `shipments.current_status` tracks *where the cargo is in its lifecycle*.
    - Port-to-Port shipments reaching `ARRIVED_AT_DESTINATION_TERMINAL` transition into `AWAITING_CUSTOMER_PICKUP` or `CUSTOMS_CLEARANCE`, **never automatically to `DELIVERED`**.
 2. **Delivery Proof Mandate**:

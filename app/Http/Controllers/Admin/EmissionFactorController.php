@@ -39,7 +39,7 @@ class EmissionFactorController extends Controller
 
         AuditLog::log('UPDATE', $emissionFactor, "Updated carbon emission factor for {$emissionFactor->subcategory}.", $old, $emissionFactor->toArray());
 
-        return redirect()->route('admin.emission-factors.index')->with('success', "Emission factor updated.");
+        return redirect()->route('admin.emission-factors.index')->with('success', __('Emission factor updated.'));
     }
 }
 

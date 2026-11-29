@@ -1,14 +1,19 @@
 {
   "info": {
-    "name": "EcoHorizon Global REST API v1",
-    "_postman_id": "ecohorizon-global-api-v1",
-    "description": "Postman API Collection for EcoHorizon Global — Global Multimodal Freight Visibility Platform. Includes Public Tracking, Authentication, Consignments, Milestone Tracking, Exception Logging, and Carbon Accounting.",
+    "name": "EcoHorizon Global REST API",
+    "_postman_id": "ecohorizon-global-api",
+    "description": "Comprehensive Postman API Collection for EcoHorizon Global. Includes Core Endpoints (/api/...) and Extended API v1 Endpoints (/api/v1/...).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://127.0.0.1:8000/api/v1",
+      "value": "http://localhost:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "v1Url",
+      "value": "http://localhost:8000/api/v1",
       "type": "string"
     },
     {
@@ -19,64 +24,10 @@
   ],
   "item": [
     {
-      "name": "Public Endpoints",
+      "name": "1. Core REST API Endpoints (/api/...)",
       "item": [
         {
-          "name": "Public Track Shipment",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/track/EHG-20261029-JKTMUC",
-              "host": ["{{baseUrl}}"],
-              "path": ["track", "EHG-20261029-JKTMUC"]
-            },
-            "description": "Retrieve sanitized public tracking status, milestones, map waypoints, and carbon estimates without authentication."
-          }
-        },
-        {
-          "name": "List Service Levels",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/reference/service-levels",
-              "host": ["{{baseUrl}}"],
-              "path": ["reference", "service-levels"]
-            }
-          }
-        },
-        {
-          "name": "List Facilities & Ports",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/reference/locations",
-              "host": ["{{baseUrl}}"],
-              "path": ["reference", "locations"]
-            }
-          }
-        },
-        {
-          "name": "List Carbon Emission Factors",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/reference/emission-factors",
-              "host": ["{{baseUrl}}"],
-              "path": ["reference", "emission-factors"]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Authentication",
-      "item": [
-        {
-          "name": "Login as Operator",
+          "name": "Auth - Register Customer",
           "event": [
             {
               "listen": "test",
@@ -94,145 +45,117 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"email\": \"operator@ecohorizon.com\",\n    \"password\": \"password123\",\n    \"device_name\": \"Postman Integration Test\"\n}"
+              "raw": "{\n  \"name\": \"Logistics Partner\",\n  \"email\": \"partner@greenfreight.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"company_name\": \"Green Freight Alliance\",\n  \"phone\": \"+62 812 3344 5566\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
+              "raw": "{{baseUrl}}/register",
               "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "path": ["register"]
             }
           }
         },
         {
-          "name": "Get Authenticated User Profile",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
+          "name": "Auth - Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.success && jsonData.data && jsonData.data.token) {",
+                  "    pm.collectionVariables.set('token', jsonData.data.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
               }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "me"]
             }
-          }
-        },
-        {
-          "name": "Logout",
+          ],
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "method": "POST",
             "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"operator@ecohorizon.com\",\n  \"password\": \"password123\",\n  \"device_name\": \"Postman Integration\"\n}"
+            },
             "url": {
-              "raw": "{{baseUrl}}/auth/logout",
+              "raw": "{{baseUrl}}/login",
               "host": ["{{baseUrl}}"],
-              "path": ["auth", "logout"]
+              "path": ["login"]
             }
           }
-        }
-      ]
-    },
-    {
-      "name": "Shipment Management",
-      "item": [
+        },
         {
-          "name": "List Authorized Shipments",
+          "name": "Auth - Get Current User Profile",
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
             },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/user",
+              "host": ["{{baseUrl}}"],
+              "path": ["user"]
+            }
+          }
+        },
+        {
+          "name": "Auth - Logout",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["logout"]
+            }
+          }
+        },
+        {
+          "name": "Shipments - List Shipments",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
               "raw": "{{baseUrl}}/shipments?status=IN_TRANSIT",
               "host": ["{{baseUrl}}"],
               "path": ["shipments"],
-              "query": [
-                {
-                  "key": "status",
-                  "value": "IN_TRANSIT"
-                }
-              ]
+              "query": [{ "key": "status", "value": "IN_TRANSIT" }]
             }
           }
         },
         {
-          "name": "Create Multimodal Shipment",
+          "name": "Shipments - Create Shipment",
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
             },
             "method": "POST",
             "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"service_level_id\": 1,\n    \"destination_type\": \"door_address\",\n    \"origin_location_id\": 1,\n    \"destination_location_id\": 4,\n    \"sender_business_name\": \"PT Nusantara Solusi Ekspor\",\n    \"sender_contact_name\": \"Budi Santoso\",\n    \"sender_phone\": \"+62 812 9988 7766\",\n    \"sender_address\": \"Kawasan Berikat Nusantara, Tanjung Priok, Jakarta\",\n    \"receiver_business_name\": \"Rotterdam Clean Energy BV\",\n    \"receiver_contact_name\": \"Jan van Dijk\",\n    \"receiver_phone\": \"+31 10 9988 776\",\n    \"receiver_address\": \"Maasvlakte II Logistics Avenue 12, Rotterdam, Netherlands\",\n    \"cargo_description\": \"Smart Energy Battery Inverters\",\n    \"cargo_weight_tonnes\": 18.5,\n    \"package_count\": 24,\n    \"package_type\": \"Industrial Euro Pallets\",\n    \"initial_leg_mode\": \"sea\",\n    \"initial_carrier_name\": \"Maersk Triple-E Vessel\"\n}"
+              "raw": "{\n  \"service_level_id\": 1,\n  \"destination_type\": \"seaport_terminal\",\n  \"origin_location_id\": 1,\n  \"destination_location_id\": 4,\n  \"sender_business_name\": \"PT Nusantara Solusi Ekspor\",\n  \"sender_contact_name\": \"Budi Santoso\",\n  \"sender_phone\": \"+62 812 9988 7766\",\n  \"sender_address\": \"KBN Marunda, Jakarta Utara\",\n  \"receiver_business_name\": \"Rotterdam Clean Energy BV\",\n  \"receiver_contact_name\": \"Jan van Dijk\",\n  \"receiver_phone\": \"+31 10 9988 776\",\n  \"receiver_address\": \"Maasvlakte Logistics Ave 12, Rotterdam\",\n  \"cargo_description\": \"Smart Energy Battery Inverters\",\n  \"cargo_weight_tonnes\": 18.5,\n  \"package_count\": 24,\n  \"package_type\": \"Industrial Euro Pallets\",\n  \"initial_leg_mode\": \"sea\",\n  \"initial_carrier_name\": \"Maersk Triple-E Vessel\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/shipments",
@@ -242,90 +165,308 @@
           }
         },
         {
-          "name": "Get Shipment Details",
+          "name": "Shipments - Get Shipment Details",
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
             },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/shipments/EHG-20261029-JKTMUC",
+              "raw": "{{baseUrl}}/shipments/1",
               "host": ["{{baseUrl}}"],
-              "path": ["shipments", "EHG-20261029-JKTMUC"]
+              "path": ["shipments", "1"]
             }
           }
         },
         {
-          "name": "Record Tracking Event",
+          "name": "Shipments - Update Shipment",
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
             },
-            "method": "POST",
+            "method": "PUT",
             "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"event_type\": \"WAYPOINT_CHECKPOINT\",\n    \"new_status\": \"IN_TRANSIT\",\n    \"location_name\": \"Suez Canal Northbound Checkpoint\",\n    \"description\": \"Vessel convoy exited Great Bitter Lake. Speed 8.5 knots.\"\n}"
+              "raw": "{\n  \"cargo_description\": \"Updated Solar PV Converters & Cells\",\n  \"cargo_weight_tonnes\": 21.0\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/shipments/EHG-20261029-SHARTM/events",
+              "raw": "{{baseUrl}}/shipments/1",
               "host": ["{{baseUrl}}"],
-              "path": ["shipments", "EHG-20261029-SHARTM", "events"]
+              "path": ["shipments", "1"]
             }
           }
         },
         {
-          "name": "Get Estimated Emissions",
+          "name": "Shipments - Delete Shipment",
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/shipments/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["shipments", "1"]
+            }
+          }
+        },
+        {
+          "name": "Tracking - Get Shipment Timeline",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
             },
             "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/shipments/EHG-20261029-JKTMUC/emissions",
+              "raw": "{{baseUrl}}/shipments/1/tracking",
               "host": ["{{baseUrl}}"],
+              "path": ["shipments", "1", "tracking"]
+            }
+          }
+        },
+        {
+          "name": "Tracking - Record Tracking Milestone",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_time\": \"2026-11-17 10:00:00\",\n  \"event_type\": \"WAYPOINT_CHECKPOINT\",\n  \"status\": \"IN_TRANSIT\",\n  \"location_name\": \"Strait of Malacca Transit Corridor\",\n  \"description\": \"Vessel passed Singapore TSS corridor at 16 knots cruising speed.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/shipments/1/tracking",
+              "host": ["{{baseUrl}}"],
+              "path": ["shipments", "1", "tracking"]
+            }
+          }
+        },
+        {
+          "name": "Carriers - List Carriers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/carriers",
+              "host": ["{{baseUrl}}"],
+              "path": ["carriers"]
+            }
+          }
+        },
+        {
+          "name": "Carriers - Create Carrier (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Evergreen Marine Corp\",\n  \"code\": \"EMC\",\n  \"transport_mode\": \"sea\",\n  \"contact_email\": \"global-ops@evergreen-marine.com\",\n  \"contact_phone\": \"+886 2 2501 1234\",\n  \"website\": \"https://www.evergreen-marine.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/carriers",
+              "host": ["{{baseUrl}}"],
+              "path": ["carriers"]
+            }
+          }
+        },
+        {
+          "name": "Locations - List Locations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/locations",
+              "host": ["{{baseUrl}}"],
+              "path": ["locations"]
+            }
+          }
+        },
+        {
+          "name": "Locations - Create Location (Admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Port of Busan International Hub\",\n  \"code\": \"KR-PUS\",\n  \"type\": \"seaport\",\n  \"city\": \"Busan\",\n  \"country\": \"South Korea\",\n  \"country_code\": \"KOR\",\n  \"latitude\": 35.1017,\n  \"longitude\": 129.0403,\n  \"address\": \"Choryang-dong, Dong-gu, Busan, South Korea\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/locations",
+              "host": ["{{baseUrl}}"],
+              "path": ["locations"]
+            }
+          }
+        },
+        {
+          "name": "Exceptions - List Shipment Exceptions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/shipments/1/exceptions",
+              "host": ["{{baseUrl}}"],
+              "path": ["shipments", "1", "exceptions"]
+            }
+          }
+        },
+        {
+          "name": "Exceptions - Log Exception",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"PORT_CONGESTION\",\n  \"description\": \"Berth wait time exceeding 18 hours due to high terminal inbound volume.\",\n  \"impact_on_eta_hours\": 18\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/shipments/1/exceptions",
+              "host": ["{{baseUrl}}"],
+              "path": ["shipments", "1", "exceptions"]
+            }
+          }
+        },
+        {
+          "name": "Exceptions - Update Exception Status",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"resolution_notes\": \"Vessel granted priority berthing at terminal crane 4. Offloading commenced.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exceptions/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["exceptions", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. EcoHorizon Global API v1 Endpoints",
+      "item": [
+        {
+          "name": "Public Track Shipment",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{v1Url}}/track/EHG-20261029-JKTMUC",
+              "host": ["{{v1Url}}"],
+              "path": ["track", "EHG-20261029-JKTMUC"]
+            }
+          }
+        },
+        {
+          "name": "Reference - Service Levels",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{v1Url}}/reference/service-levels",
+              "host": ["{{v1Url}}"],
+              "path": ["reference", "service-levels"]
+            }
+          }
+        },
+        {
+          "name": "Reference - Locations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{v1Url}}/reference/locations",
+              "host": ["{{v1Url}}"],
+              "path": ["reference", "locations"]
+            }
+          }
+        },
+        {
+          "name": "Reference - Carbon Emission Factors",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{v1Url}}/reference/emission-factors",
+              "host": ["{{v1Url}}"],
+              "path": ["reference", "emission-factors"]
+            }
+          }
+        },
+        {
+          "name": "Reference - Carriers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{v1Url}}/reference/carriers",
+              "host": ["{{v1Url}}"],
+              "path": ["reference", "carriers"]
+            }
+          }
+        },
+        {
+          "name": "Shipments - Estimated Emissions Breakdown",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{v1Url}}/shipments/EHG-20261029-JKTMUC/emissions",
+              "host": ["{{v1Url}}"],
               "path": ["shipments", "EHG-20261029-JKTMUC", "emissions"]
             }
           }
@@ -334,4 +475,3 @@
     }
   ]
 }
-

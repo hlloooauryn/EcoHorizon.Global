@@ -10,7 +10,7 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $defaultPassword = Hash::make(config('auth.demo_passwords.admin', 'password123'));
+        $defaultPassword = Hash::make(config('auth.sample_passwords.default', 'password123'));
 
         // 1. Administrator
         User::firstOrCreate(

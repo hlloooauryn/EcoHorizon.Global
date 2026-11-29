@@ -68,11 +68,6 @@ class Shipment extends Model
         return $this->belongsTo(User::class, 'customer_user_id');
     }
 
-    public function customerUser(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'customer_user_id');
-    }
-
     public function operator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_operator_id');
@@ -108,6 +103,16 @@ class Shipment extends Model
         return $this->hasMany(TrackingEvent::class)->orderBy('event_time', 'desc');
     }
 
+    public function items(): HasMany
+    {
+        return $this->hasMany(ShipmentItem::class);
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
+
     public function deliveryExceptions(): HasMany
     {
         return $this->hasMany(DeliveryException::class)->orderBy('created_at', 'desc');
@@ -120,12 +125,28 @@ class Shipment extends Model
 
     public function hasActiveException(): bool
     {
-        return $this->activeExceptions()->count() > 0;
+        if ($this->relationLoaded('activeExceptions')) {
+            return $this->activeExceptions->isNotEmpty();
+        }
+
+        if ($this->relationLoaded('deliveryExceptions')) {
+            return $this->deliveryExceptions->contains(fn($e) => $e->isActive());
+        }
+
+        return $this->activeExceptions()->exists();
     }
 
     public function hasCriticalException(): bool
     {
-        return $this->activeExceptions()->where('severity', 'critical')->count() > 0;
+        if ($this->relationLoaded('activeExceptions')) {
+            return $this->activeExceptions->contains('severity', 'critical');
+        }
+
+        if ($this->relationLoaded('deliveryExceptions')) {
+            return $this->deliveryExceptions->contains(fn($e) => $e->isActive() && $e->severity === 'critical');
+        }
+
+        return $this->activeExceptions()->where('severity', 'critical')->exists();
     }
 
     public function isDelayed(): bool

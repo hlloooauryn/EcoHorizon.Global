@@ -75,7 +75,7 @@ class TransportLegController extends Controller
             $leg->toArray()
         );
 
-        return back()->with('success', "Transport Leg {$leg->sequence_number} successfully added to journey.");
+        return back()->with('success', __('Transport Leg :number successfully added to journey.', ['number' => $leg->sequence_number]));
     }
 
     public function update(Request $request, TransportLeg $leg)
@@ -83,7 +83,9 @@ class TransportLegController extends Controller
         Gate::authorize('update', $leg->shipment);
 
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:PENDING,IN_TRANSIT,COMPLETED,CANCELLED'],
+            'status' => ['nullable', 'string', 'in:PENDING,IN_TRANSIT,COMPLETED,CANCELLED'],
+            'carrier_name' => ['nullable', 'string', 'max:255'],
+            'transport_reference' => ['nullable', 'string', 'max:255'],
             'actual_departure' => ['nullable', 'date'],
             'actual_arrival' => ['nullable', 'date'],
             'distance_km' => ['nullable', 'numeric', 'min:0'],
@@ -91,19 +93,22 @@ class TransportLegController extends Controller
         ]);
 
         $old = $leg->toArray();
-        $leg->update($validated);
+        $payload = array_filter($validated, fn($v) => $v !== null && $v !== '');
+        if (!empty($payload)) {
+            $leg->update($payload);
+        }
 
         CarbonEmissionCalculatorService::recalculateShipmentEmissions($leg->shipment);
 
         AuditLog::log(
             'LEG_UPDATE',
             $leg->shipment,
-            "Updated Transport Leg {$leg->sequence_number} status to {$leg->status}.",
+            "Updated Transport Leg {$leg->sequence_number} ({$leg->carrier_name}, status: {$leg->status}).",
             $old,
             $leg->toArray()
         );
 
-        return back()->with('success', "Transport Leg {$leg->sequence_number} updated.");
+        return back()->with('success', __('Transport Leg :number updated.', ['number' => $leg->sequence_number]));
     }
 }
 

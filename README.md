@@ -3,9 +3,8 @@
 > *"Track Every Journey. Verify Every Milestone. Move Toward a Greener Future."*
 
 [![Laravel](https://img.shields.io/badge/Laravel-11.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-[![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
+[![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![Tests](https://img.shields.io/badge/Tests-39%20Passed%20(205%20Assertions)-10B981?style=for-the-badge&logo=checkmarx&logoColor=white)](tests)
 [![Carbon Standard](https://img.shields.io/badge/Carbon_Standard-GLEC_v3.0%20(ISO_14083)-0284C7?style=for-the-badge)](docs/ARCHITECTURE.md)
 [![Localization](https://img.shields.io/badge/i18n-English%20%7C%20Bahasa%20Indonesia-0F172A?style=for-the-badge)](lang)
 
@@ -17,18 +16,18 @@
 2. [Key Platform Features & Innovations](#2-key-platform-features--innovations)
 3. [Technology Stack & System Architecture](#3-technology-stack--system-architecture)
 4. [Brand Design System & Color Palette](#4-brand-design-system--color-palette)
-5. [Pre-Configured Demo Accounts & Roles](#5-pre-configured-demo-accounts--roles)
-6. [Flagship Pre-Seeded Multimodal Consignments](#6-flagship-pre-seeded-multimodal-consignments)
+5. [Database Seeding & Role Governance](#5-database-seeding--role-governance)
+6. [Reference Multimodal Scenarios](#6-reference-multimodal-scenarios)
 7. [Installation & Execution Guide](#7-installation--execution-guide)
-8. [Automated Test Suite (39 Tests / 205 Assertions)](#8-automated-test-suite)
-9. [REST API Documentation & Postman](#9-rest-api-documentation--postman)
-10. [Technical Documentation Index & Academic Authorship](#10-technical-documentation-index--academic-authorship)
+8. [Automated Test Suite](#8-automated-test-suite)
+9. [REST API Documentation & OpenAPI Reference](#9-rest-api-documentation--openapi-reference)
+10. [Technical Documentation Index & Architecture Reference](#10-technical-documentation-index--architecture-reference)
 
 ---
 
 ## 1. Executive Summary & Project Identity
 
-**EcoHorizon Global** adalah platform *enterprise-grade web application* untuk visibilitas kargo dan pelacakan pengiriman multimodal global (*global multimodal freight visibility and tracking platform*). Dikembangkan sebagai proyek akhir akademik (UAS), platform ini mengatasi titik buta (*visibility blindspots*) pada rantai pasok logistik internasional lintas koridor **Laut (*Ocean*)**, **Darat (*Overland*)**, dan **Udara (*Air*)** sekaligus menanamkan kalkulasi jejak karbon terakreditasi (**GLEC Framework v3.0 / ISO 14083**) secara *real-time*.
+**EcoHorizon Global** adalah platform *enterprise-grade web application* untuk visibilitas kargo dan pelacakan pengiriman multimodal global (*global multimodal freight visibility and carbon accounting platform*). Platform ini mengatasi titik buta (*visibility blindspots*) pada rantai pasok logistik internasional lintas koridor **Laut (*Ocean*)**, **Darat (*Overland*)**, dan **Udara (*Air*)** sekaligus menanamkan kalkulasi jejak karbon terakreditasi (**GLEC Framework v3.0 / ISO 14083**) secara *real-time*.
 
 Berbeda dari aplikasi pelacakan kurir ritel biasa, EcoHorizon Global dirancang khusus untuk memodelkan realitas operasional kargo komersial internasional:
 
@@ -46,24 +45,36 @@ Berbeda dari aplikasi pelacakan kurir ritel biasa, EcoHorizon Global dirancang k
 
 ## 2. Key Platform Features & Innovations
 
-### 🛰️ Interactive Global Corridor & Shipment Radar (LogiSphere Edition)
-* **Visual Satelit Permukaan Bumi Realistis**: Menggunakan citra satelit resolusi tinggi *Esri World Imagery* yang dipadukan dengan overlay batas wilayah (*World Reference Boundaries*).
-* **Simpul Radar Bercahaya (*Glowing Concentric Radar Beacons*)**: Marker pelabuhan dan terminal transit berbentuk simpul radar melingkar dengan inti bercahaya dan animasi denyut gelombang (*pulsing radar rings*).
-* **Jalur Berkelok Sesuai Koridor Nyata (*Catmull-Rom Spline Routing*)**: Saat diperbesar (*zoom in*), garis jalur tidak kaku memotong benua, melainkan meliuk halus mengikuti koridor transit pelayaran dan darat nyata:
-  * **Jalur Maritim Asia–Eropa**: Melintasi Selat Malaka, Samudra Hindia, Teluk Aden, Bab-el-Mandeb, Laut Merah, Terusan Suez, Laut Mediterania, Selat Gibraltar, hingga Selat Inggris (*English Channel*).
-  * **Jalur Darat Tol Trans-Jawa**: Mengikuti jalur arteri logistik Surabaya $\rightarrow$ Solo $\rightarrow$ Semarang $\rightarrow$ Cirebon $\rightarrow$ Cikampek $\rightarrow$ Cikarang $\rightarrow$ Jakarta.
-  * **Jalur Interstate AS**: Mengikuti koridor I-80 dari Chicago melintasi Midwest dan Rocky Mountains menuju California.
-* **Gaya Peta Dinamis**: Dilengkapi tombol pengalih instan antara **🛰️ Satellite Earth** dan **🗺️ Clean Vector**.
+### 🛰️ Interactive Global Corridor & Hybrid GIS Routing Engine
+* **Multi-Basemap Satelit & Vektor**: Mendukung **Esri World Imagery + Reference Labels**, **Google Satellite Hybrid**, dan **Clean Vector (CARTO Voyager)** melalui pengalih basemap terpadu di sudut peta.
+* **Mesin Rute Geospasial Hibrida (*RouteGeometryService*)**:
+  * **Jalur Darat Nyata (OSRM + Cache)**: Menggunakan OSRM driving route API yang di-*cache* persisten dengan fallback koridor jalan raya regional agar garis rute mengikuti jalan darat nyata.
+  * **Graf Pelayaran Maritim Global (*Dijkstra Sea-Lane Waypoints*)**: Menghubungkan simpul selat & terusan strategis dunia (Selat Malaka, Suez, Bab-el-Mandeb, Gibraltar, Tanjung Harapan, Terusan Panama, Samudra Pasifik) sehingga rute laut tidak memotong benua.
+  * **Pemisahan Antimeridian ($\pm 180^\circ$)**: Memecah segmen lintas Samudra Pasifik secara matematis agar garis tidak memanjang horizontal melintasi peta dunia.
+* **Kontrol Gestur Trackpad Lengkap**: Mendukung **geser/pan dua jari (*two-finger swipe*)** serta **zoom cubit (*two-finger pinch-to-zoom*)** secara halus tanpa mengganggu gulir halaman utama.
+* **Ikon Simpul Spesifik & Callout Exception Interaktif**: Membedakan simpul Asal (**O**), Tujuan (**Bendera/Centang/Peringatan**), Transit Hub (**T**), dan titik **Exception** lengkap dengan detail kategori, tingkat keparahan, dampak ETA, dan aksi mitigasi langsung pada *popup* peta.
 
 ### 📊 Modal Share & Freight Lanes Analytics
 * **Diagram Donut Distribusi Jalur**: Visualisasi proporsi kargo laut, udara, dan darat dengan palet warna lembut (*Sky Blue*, *Lavender*, *Sage Green*).
 * **Metrik Segmen & Jarak**: Total segmen aktif, persentase pangsa moda, dan akumulasi jarak tempuh koridor logistik.
 * **Pencarian Instan Konsinyasi**: Filter teks responsif di sisi klien (*client-side live filter*) untuk melacak referensi pengiriman, pengangkut, dan kota rute secara instan.
 
+### 🌿 Smart Shipping Strategy, Sustainability Tiers & Estimator
+* **Tiga Pilihan Tingkat Layanan**: *Green Eco* (prioritas emisi terendah via laut/kereta), *Balanced* (keseimbangan seimbang waktu dan jejak karbon), dan *Express Air* (kecepatan maksimal via kargo udara dengan premium tarif karbon).
+* **Live Carbon & Rate Estimator**: Perhitungan estimasi emisi gas rumah kaca GLEC dan biaya kirim secara dinamis (*real-time Great-Circle Haversine calculation*) di formulir pengiriman sebelum kargo dibuat.
+* **Special Handling Warnings**: Label peringatan penanganan kargo internasional (*Fragile / Barang Pecah Belah, Keep Dry / Hindari Basah, This Way Up / Posisi Atas, Temperature Controlled, Do Not Stack*).
+
+### 📦 Itemized Cargo Manifest & Sub-Package Search
+* **Multi-Package Breakdown**: Setiap konsinyasi kargo dapat mencatat daftar komoditas paket anak (*child package items*) lengkap dengan kuantitas, berat individual, dimensi, dan kode HS (*Harmonized System*).
+* **Cross-Item Tracking Search**: Konsol pelacakan publik dan internal dapat mencari kargo berdasarkan nama komoditas atau kode HS barang di dalam manifest, memetakan langsung ke nomor resi master (*Parent Master Shipment*).
+
+### 🗄️ System Audit Trail & Master Governance
+* **Governance & Audit Logs**: Panel khusus Administrator (`/admin/audit-logs`) yang menyajikan statistik integritas basis data secara agregat, jejak audit aktivitas pengguna & perubahan data, serta pengelolaan master **Carriers**, **Locations**, dan **Carbon Emission Factors**.
+
 ### 🌐 Dual-Language Support (EN ↔ ID)
-* Peralihan bahasa instan antara **English** dan **Bahasa Indonesia**.
+* Peralihan bahasa instan antara **English** dan **Bahasa Indonesia** melalui 1 kontrol sakelar bahasa terpadu pada bilah navigasi atas setiap tata letak.
 * Penyimpanan preferensi pengguna secara persisten melalui *session*, *encrypted cookie*, dan parameter URL `?lang=`.
-* Cakupan kamus terjemahan 100% pada 24 halaman Blade (dashboard admin, konsol pelacakan, registri pengiriman, registrasi, formulir login, analitik keberlanjutan, dan portal publik).
+* Cakupan terjemahan 100% tersinkronisasi antara antarmuka Blade, kontroler, ekspor CSV, komponen peta GIS, serta kamus `lang/en.json` & `lang/id.json`.
 
 ---
 
@@ -71,15 +82,15 @@ Berbeda dari aplikasi pelacakan kurir ritel biasa, EcoHorizon Global dirancang k
 
 | Komponen | Teknologi | Keterangan |
 | :--- | :--- | :--- |
-| **Backend Framework** | [Laravel 11.x](https://laravel.com) | Arsitektur modern PHP 8.3 dengan Controller-Service Pattern |
-| **Frontend UI Engine** | Blade + [Tailwind CSS 3.4](https://tailwindcss.com) | Antarmuka bersih, responsif, dan ringan tanpa dependensi SPA berat |
-| **Asset Bundler** | [Vite 6.x](https://vitejs.dev) | Kompilasi aset frontend super cepat dengan tree-shaking |
-| **Geospatial GIS** | [Leaflet.js](https://leafletjs.com) & Esri Tiles | Pemetaan koridor interaktif dengan spline interpolator |
-| **Data Visualizations** | [Chart.js 4.4](https://www.chartjs.org) | Donut chart, bar chart kargo, dan analitik emisi GLEC |
-| **Database Support** | MySQL 8.4+ / SQLite 3 | Kompatibel dengan Laragon/XAMPP dan in-memory SQLite untuk pengujian cepat |
-| **API Authentication**| Laravel Sanctum | Pengamanan token Bearer untuk integrasi REST API pihak ketiga |
-| **Weather Telemetry** | [Open-Meteo API](https://open-meteo.com) | Integrasi cuaca maritim & pelabuhan dengan mekanisme offline fallback |
-| **Automated Testing** | PHPUnit 11 | 39 automated tests (Unit, Feature, Authorization, Lifecycle, State Machine) |
+| **Backend Framework** | [Laravel 11.x](https://laravel.com) | Arsitektur modern PHP 8.2+ dengan Controller-Service Pattern |
+| **Frontend UI Engine** | Blade + [Tailwind CSS 3.4](https://tailwindcss.com) + Alpine.js | Antarmuka bersih, responsif, dan terpadu |
+| **Asset Bundler** | [Vite 6.x](https://vitejs.dev) | Kompilasi aset frontend dan bundel Leaflet lokal |
+| **Geospatial GIS** | [Leaflet.js](https://leafletjs.com), Esri/Google Tiles, & OSRM | Pemetaan koridor satelit/vektor, Dijkstra sea-lanes, dan antimeridian split |
+| **Data Visualizations** | [Chart.js 4.4](https://www.chartjs.org) | Visualisasi distribusi moda transportasi dan analitik emisi GLEC |
+| **Database Support** | MySQL 8.x / SQLite 3 | Dukungan database relasional lintas lingkungan |
+| **API Authentication**| Laravel Sanctum | Pengamanan token Bearer dengan RBAC ketat (`customer` lock pada registrasi publik) |
+| **Weather Telemetry** | [Open-Meteo API](https://open-meteo.com) | Integrasi cuaca maritim & pelabuhan dengan persistent cache & fallback |
+| **Automated Testing** | PHPUnit 11 | Pengujian otomatis menyeluruh (Unit, Feature, RBAC Security, GIS Routing, State Machine, REST API, i18n) |
 
 ---
 
@@ -103,28 +114,24 @@ Platform menggunakan palet warna laut dan lingkungan (*oceanic & eco-stewardship
 
 ---
 
-## 5. Pre-Configured Demo Accounts & Roles
+## 5. Database Seeding & Role Governance
 
-Halaman masuk dirancang sebagai **Portal Enterprise Dual-Mode** (Pelanggan vs Staf Internal) dengan tombol kembali langsung ke Landing Page:
+Platform menerapkan pemisahan tegas otorisasi berbasis peran (*Role-Based Access Control*) serta pemisahan skema *seeding*:
 
-| Peran (Role) | Alias | Email Akun | Password | Rute Dashboard | Cakupan Wewenang |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Administrator** | Admin | `admin@ecohorizon.com` | `password123` | `/admin/dashboard` | Akses penuh: radar peta satelit, konfigurasi faktor emisi GLEC, manajemen peran & pengguna, audit log trails. |
-| **Logistics Operator** | Staff | `operator@ecohorizon.com` | `password123` | `/operator/dashboard` | Akses operasional: manajemen kargo (CRUD), pembaruan kaki rute (legs), pencatatan delay, resolusi exception, validasi POD. |
-| **Customer** | Client | `customer@globalcargo.com` | `password123` | `/customer/dashboard` | Akses pemilik kargo: pelacakan status konsinyasi, riwayat milestone, dan rincian estimasi emisi karbon. |
-| *B2B Consignee* | Client | `buyer@bavariaindustries.de` | `password123` | `/customer/dashboard` | Akses penerima kargo: pemantauan jadwal kedatangan dermaga industri & konfirmasi serah terima gudang. |
+| Peran (Role) | Rute Dashboard Utama | Cakupan Wewenang |
+| :--- | :--- | :--- |
+| **Administrator** | `/admin/dashboard` | Tata kelola sistem: manajemen pengguna & peran, master data Carriers (`/admin/carriers`), Locations (`/admin/locations`), Faktor Emisi GLEC (`/admin/emission-factors`), Audit Log (`/admin/audit-logs`), serta radar konsinyasi global. |
+| **Logistics Operator** | `/operator/dashboard` | Operasional *dispatch*: pembuatan & pembaruan konsinyasi, pembaruan segmen transportasi (*transport legs*), pencatatan milestone pelacakan, penanganan/resolusi kendala (*exceptions*), verifikasi *delivery confirmation*, & ekspor laporan SLA (`/operator/reports`). |
+| **Customer** | `/customer/dashboard` | Portal pelanggan terisolasi: pemantauan kargo milik akunnya sendiri (*My Freight Radar*), analitik ESG karbon akun pribadi (`/sustainability`), & pernyataan emisi karbon (`/customer/reports`). |
 
-> **💡 Petunjuk Masuk (Login Steps)**:
-> 1. Buka rute `/login`.
-> 2. Masukkan salah satu alamat email dan kata sandi di atas (mendukung pengisian manual atau *browser autofill*).
-> 3. Tautan sakelar di bawah form memungkinkan beralih mode antara **Customer Portal** dan **Staff & Enterprise**.
-> 4. Sistem secara otomatis mengarahkan ke dashboard yang sesuai (*role-based server redirection*).
+* **`MasterReferenceSeeder`**: Selalu aman dijalankan di semua lingkungan (*production-safe*) untuk mengisi tabel referensi inti (`CarbonEmissionFactor`, `ServiceLevel`, `Carrier`, `Location`).
+* **`DemoSampleSeeder`**: Otomatis dijalankan **hanya pada lingkungan `local` atau `testing`** untuk menyediakan pengguna pengembangan (dengan kata sandi dari `SAMPLE_USER_PASSWORD` di `.env`) serta contoh konsinyasi multimoda. Akun produksi pertama kali dapat dibuat atau dikonfigurasi secara aman oleh administrator sistem.
 
 ---
 
-## 6. Flagship Pre-Seeded Multimodal Consignments
+## 6. Reference Multimodal Scenarios
 
-Gunakan nomor resi (*tracking numbers*) berikut untuk mencoba fitur pencarian pada homepage atau konsol pelacakan:
+Pada lingkungan pengembangan lokal (`local`/`testing`), `DemoSampleSeeder` menyertakan konsinyasi multimoda berikut untuk memverifikasi pelacakan rute laut, udara, darat, dan resolusi kendala:
 
 ### 1. `EHG-20261029-JKTMUC` — Multimodal B2B Warehouse Journey
 * **Rute Perjalanan**: Cikarang GIIC Industrial Park (Indonesia) $\rightarrow$ Tanjung Priok $\rightarrow$ Port of Rotterdam $\rightarrow$ Munich Distribution Center (Germany).
@@ -162,13 +169,13 @@ Gunakan nomor resi (*tracking numbers*) berikut untuk mencoba fitur pencarian pa
 
 ---
 
-### Metode A: Instalasi Cepat dengan SQLite (Direkomendasikan untuk Pengujian & Demo)
+### Metode A: Instalasi Cepat dengan SQLite (Pengembangan Lokal)
 
 ```bash
 # 1. Masuk ke direktori proyek
 cd "EcoHorizon Global"
 
-# 2. Salin file environment
+# 2. Salin file environment dan lengkapi variabel konfigurasi (.env)
 cp .env.example .env
 
 # 3. Pasang dependensi PHP melalui Composer
@@ -180,10 +187,10 @@ php artisan key:generate
 # 5. Buat file database SQLite lokal
 touch database/database.sqlite
 
-# 6. Jalankan migrasi tabel dan seeding data demo
+# 6. Jalankan migrasi tabel dan seeding data referensi (serta sampel lokal di env local)
 php artisan migrate:fresh --seed
 
-# 7. Pasang dependensi Node dan kompilasi aset frontend
+# 7. Pasang dependensi Node dan kompilasi aset frontend (Vite)
 npm install
 npm run build
 
@@ -224,122 +231,65 @@ Buka peramban Anda di **[http://localhost:8000](http://localhost:8000)**.
 
 ## 8. Automated Test Suite
 
-EcoHorizon Global dilengkapi rangkaian pengujian otomatis lengkap (**39 Automated Feature & Unit Tests / 205 Assertions**) untuk memverifikasi keandalan sistem tanpa kompromi:
+EcoHorizon Global dilengkapi rangkaian pengujian otomatis komprehensif untuk memverifikasi keandalan sistem, isolasi peran, hingga integritas rute geospasial:
 
-* **Role & Security Authorization**: Penegakan hak akses antar peran pengguna (*Admin, Operator, Customer*).
-* **Language Switcher (i18n)**: Pengujian perpindahan dwibahasa (EN $\leftrightarrow$ ID), persistensi sesi/cookie, dan integritas kamus terjemahan.
-* **Shipment Lifecycle State Machine**: Validasi transisi status konsinyasi dan proteksi terminal kedatangan.
+* **Role & Security Authorization**: Penegakan hak akses antar peran pengguna (*Administrator, Logistics Operator, Customer*), penguncian registrasi API publik ke peran `customer`, serta isolasi data laporan dan keberlanjutan.
+* **Language Switcher & Bilingual Integrity (i18n)**: Perpindahan EN $\leftrightarrow$ ID, persistensi sesi/cookie, dan sinkronisasi 100% kamus `lang/en.json` & `lang/id.json`.
+* **Shipment Lifecycle State Machine & ExceptionService**: Validasi transisi status konsinyasi, proteksi terminal kedatangan, dan sinkronisasi resolusi exception antara kanal Web & API.
 * **B2B Delivery Constraints**: Penegakan verifikasi dokumen dan nama penerima dok saat status `DELIVERED`.
-* **Carbon Intelligence & Haversine Distance**: Akurasi kalkulasi jarak geodesik dan rumus emisi standar GLEC.
-* **Interactive Map & Dashboard Cockpit**: Integritas data Leaflet radar, grafik distribusi jalur, dan peniadaan rute redundan.
-* **Sanctum REST API**: Pengujian token Bearer publik dan terautentikasi.
+* **Carbon Intelligence & Hybrid GIS Routing**: Akurasi rumus emisi GLEC v3.0, OSRM & Maritime Sea-Lane Graph, pemecahan segmen antimeridian ($\pm 180^\circ$), serta metrik agregat dashboard Admin & Operator.
+* **Sanctum REST API**: Pengujian token Bearer publik, terautentikasi, dan pembatasan RBAC.
 
-Jalankan test suite menggunakan perintah Laravel Artisan:
+Jalankan seluruh pengujian menggunakan perintah Laravel Artisan:
 ```bash
 php artisan test
 ```
 
-Hasil eksekusi resmi:
-```text
-   PASS  Tests\Unit\ExampleTest
-  ✓ that true is true                                                                                            0.01s  
-
-   PASS  Tests\Feature\AdminDashboardMapTest
-  ✓ admin dashboard renders with interactive map and shipment data                                               1.30s  
-  ✓ fleet map page is completely removed                                                                         0.44s  
-
-   PASS  Tests\Feature\ApiShipmentTest
-  ✓ public api tracking endpoint                                                                                 0.13s  
-  ✓ api sanctum login and authenticated shipment creation                                                        0.18s  
-  ✓ customer cannot access unauthorized shipment via api                                                         0.14s  
-
-   PASS  Tests\Feature\AuthenticationAndRoleTest
-  ✓ unauthenticated user is redirected to login                                                                  0.14s  
-  ✓ admin can access admin dashboard and user directory                                                          0.16s  
-  ✓ operator cannot access admin portal but can access operator cockpit                                          0.15s  
-  ✓ customer can only access customer workspace                                                                  0.14s  
-  ✓ login validation and session authentication                                                                  0.14s  
-  ✓ customer can register new account                                                                            0.13s  
-
-   PASS  Tests\Feature\B2BWarehouseDeliveryTest
-  ✓ b2b warehouse delivery requires receiving officer confirmation                                               0.15s  
-
-   PASS  Tests\Feature\CarbonCalculationTest
-  ✓ haversine distance calculation                                                                               0.11s  
-  ✓ carbon emission formula accuracy                                                                             0.12s  
-
-   PASS  Tests\Feature\ExampleTest
-  ✓ the application returns a successful response                                                                0.06s  
-
-   PASS  Tests\Feature\InternalTrackingConsoleTest
-  ✓ unauthenticated user cannot access internal tracking                                                         0.34s  
-  ✓ admin can access internal tracking console                                                                   1.52s  
-  ✓ admin can track specific shipment by tracking number                                                         1.44s  
-  ✓ customer can track their own shipment                                                                        1.42s  
-  ✓ customer cannot track other customer shipment                                                                0.35s  
-  ✓ sidebar tracking link points to internal console                                                             0.43s  
-  ✓ door to door is completely removed and replaced with b2b                                                     1.45s  
-
-   PASS  Tests\Feature\LanguageSwitchTest
-  ✓ default locale is english                                                                                    0.36s  
-  ✓ switch language to indonesian stores session and translates                                                  0.35s  
-  ✓ switch language to english                                                                                   0.35s  
-  ✓ invalid locale does not change session                                                                       0.33s  
-  ✓ authenticated admin portal translates sidebar in indonesian                                                  0.42s  
-  ✓ shipments registry translates table headers in indonesian                                                    0.38s  
-  ✓ internal tracking console translates in indonesian                                                           1.45s  
-  ✓ sustainability analytics translates in indonesian                                                            0.36s  
-  ✓ public tracking translates in indonesian                                                                     1.42s  
-
-   PASS  Tests\Feature\PublicTrackingViewTest
-  ✓ public tracking page renders with multimodal journey and map data                                            1.43s  
-  ✓ public tracking page renders exception details                                                               1.42s  
-  ✓ public tracking search redirects to shipment                                                                 0.34s  
-  ✓ sustainability dashboard renders for authenticated users                                                     0.36s  
-
-   PASS  Tests\Feature\ShipmentLifecycleTest
-  ✓ valid shipment status transitions succeed                                                                    0.13s  
-  ✓ invalid status transition is rejected with exception                                                         0.12s  
-  ✓ terminal arrival for port to port transitions to awaiting pickup not delivered                               0.12s  
-
-  Tests:    39 passed (205 assertions)
-  Duration: ~21.5s
-```
-
 ---
 
-## 9. REST API Documentation & Postman
+## 9. REST API Documentation & OpenAPI Reference
 
-Platform menyediakan antarmuka REST API berstandar OpenAPI yang diamankan oleh Laravel Sanctum:
+Platform menyediakan antarmuka REST API yang diamankan oleh Laravel Sanctum:
 
-### Endpoint Publik (Tanpa Autentikasi)
-* `GET /api/v1/track/{tracking_number}`: Mengambil data pelacakan publik lengkap (koordinat terkini, lini masa milestone, exception aktif, dan jejak karbon).
+### Endpoint Inti (/api/...)
+* `POST /api/register`: Pendaftaran mandiri akun pelanggan baru (server mengunci `role = customer`).
+* `POST /api/login`: Autentikasi kredensial dan penerbitan Sanctum Bearer Token.
+* `POST /api/logout`: Pencabutan token sesi aktif.
+* `GET /api/user`: Menampilkan profil lengkap pengguna terautentikasi.
+* `GET /api/shipments`: Menampilkan daftar konsinyasi kargo (filter status, pagination).
+* `POST /api/shipments`: Pembuatan pengiriman kargo baru beserta item manifests.
+* `GET /api/shipments/{id}`: Menampilkan detail dossier pengiriman (dapat diakses via ID numerik maupun nomor resi tracking).
+* `PUT /api/shipments/{id}`: Pembaruan data konsinyasi dan deskripsi kargo.
+* `DELETE /api/shipments/{id}`: Penghapusan aman kargo yang belum transit.
+* `GET /api/shipments/{id}/tracking`: Mengambil riwayat kronologis milestone pergerakan kargo.
+* `POST /api/shipments/{id}/tracking`: Menambahkan event tracking baru oleh operator.
+* `GET /api/carriers` & `POST /api/carriers`: Registri perusahaan pengangkut logistik (admin only untuk POST).
+* `GET /api/locations` & `POST /api/locations`: Registri simpul pelabuhan/bandara/terminal dunia.
+* `GET /api/shipments/{id}/exceptions`: Daftar disrupsi operasional pada konsinyasi.
+* `POST /api/shipments/{id}/exceptions`: Pencatatan exception baru dengan penentuan otomatis tingkat keparahan (*severity*: 0–6j LOW, 6–24j MEDIUM, >24j HIGH).
+* `PATCH /api/exceptions/{id}`: Resolusi exception operasional (`OPEN` $\rightarrow$ `INVESTIGATING` $\rightarrow$ `RESOLVED`).
 
-### Endpoint Terautentikasi (Memerlukan Bearer Token)
-* `POST /api/v1/auth/login`: Autentikasi akun dan penerbitan Sanctum API Token.
-* `GET /api/v1/shipments`: Menampilkan daftar konsinyasi yang diizinkan (paginasi).
-* `POST /api/v1/shipments`: Membuat pengiriman kargo baru beserta spesifikasi berat & volume.
-* `GET /api/v1/shipments/{id}`: Menampilkan detail dossier pengiriman, daftar legs, dan riwayat event.
-* `POST /api/v1/shipments/{id}/events`: Mencatat milestone perjalanan kargo terkini.
-* `POST /api/v1/shipments/{id}/exceptions`: Mencatat insiden atau penundaan kargo (*exceptions*).
+### Endpoint Tambahan API v1 (/api/v1/...)
+* `GET /api/v1/track/{tracking_number}`: Sanitized public tracking data untuk pencarian publik tanpa autentikasi.
+* `GET /api/v1/shipments/{tracking_number}/emissions`: Analisis rincian emisi gas rumah kaca GLEC v3.0 per leg pengiriman.
+* `GET /api/v1/reference/service-levels`: Daftar tingkat layanan kargo (`DOOR_TO_PORT`, `PORT_TO_PORT`, `B2B`).
 
 Koleksi Postman siap pakai telah disediakan pada direktori root proyek:
 📄 `ecohorizon_postman_collection.json`
 
 ---
 
-## 10. Technical Documentation Index & Academic Authorship
+## 10. Technical Documentation Index & Architecture Reference
 
 Dokumentasi arsitektur dan teknis mendalam tersedia pada folder `docs/`:
 
-* 📊 **[docs/ERD.md](docs/ERD.md)**: Diagram Entity-Relationship berbasis Mermaid yang merinci relasi dan kardinalitas antar entitas basis data.
-* 📖 **[docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md)**: Kamus data lengkap kolom per kolom untuk seluruh 10 tabel basis data.
-* 🏛️ **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**: Diagram State Machine transisi status pengiriman, formula perhitungan emisi GLEC v3.0, dan rancangan arsitektur sistem.
+* 📊 **[docs/ERD.md](docs/ERD.md)**: Diagram Entity-Relationship berbasis Mermaid yang merinci relasi dan kardinalitas antar 13 entitas basis data.
+* 📖 **[docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md)**: Kamus data lengkap kolom per kolom untuk seluruh 13 tabel basis data.
+* 🏛️ **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**: Diagram State Machine transisi status pengiriman, Service Layer architecture, formula perhitungan emisi GLEC v3.0, dan rancangan arsitektur sistem.
+* 📋 **[docs/temuan.md](docs/temuan.md)**: Catatan audit teknis lengkap, kriteria standar kualitas, serta keputusan refaktor terverifikasi.
 
 ---
 
-### 🎓 Identitas Proyek Akademik
-* **Institusi**: Tugas Akhir Mata Kuliah / Proyek UAS
-* **Nama Platform**: EcoHorizon Global — Global Multimodal Freight Visibility & Carbon Intelligence Platform
+* **Platform**: EcoHorizon Global — Enterprise Multimodal Freight Visibility & Carbon Accounting Platform
 * **Tahun Rilis**: 2026
-* **Status Lisensi**: Academic & Educational Open Source (MIT)
+* **Lisensi**: MIT License
