@@ -38,21 +38,7 @@
             </div>
         </div>
 
-        @if($errors->any())
-            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-1.5 shadow-2xs">
-                <div class="font-bold flex items-center gap-2">
-                    <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    <span>{{ __('Please fix the following errors:') }}</span>
-                </div>
-                <ul class="list-disc list-inside space-y-0.5 text-rose-800">
-                    @foreach($errors->all() as $error)
-                        <li>{{ __($error) }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        <form action="{{ route('shipments.store') }}" method="POST" id="shipmentCreateForm" @submit="syncPhonesBeforeSubmit()" class="space-y-6">
+        <form action="{{ route('shipments.store') }}" method="POST" id="shipmentCreateForm" @submit="prepareBeforeSubmit()" class="space-y-6">
             @csrf
 
             <!-- ===================================================================== -->
@@ -166,7 +152,7 @@
                                             <span x-text="loc.city + ', ' + loc.country"></span>
                                             <template x-if="originObj && loc.id !== originObj.id">
                                                 <span class="font-mono text-emerald-700 font-semibold"
-                                                      x-text="'• ~' + previewOptionDist(loc).toLocaleString() + ' km' + (weightTonnes > 0 ? ' • ~' + previewOptionCo2(loc).toLocaleString(undefined, {maximumFractionDigits: 0}) + ' kg CO₂e' : '')"></span>
+                                                      x-text="'• ~' + previewOptionDist(loc).toLocaleString() + ' km' + (parsedWeightKg > 0 ? ' • ~' + previewOptionCo2(loc).toLocaleString(undefined, {maximumFractionDigits: 0}) + ' kg CO₂e' : '')"></span>
                                             </template>
                                         </div>
                                     </div>
@@ -367,13 +353,15 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-emerald-800 uppercase tracking-wider mb-1.5">
-                            {{ __('Weight in Tonnes (t)') }} <span class="text-red-500">*</span>
+                        <label for="cargo_weight_kg" class="block text-xs font-bold text-emerald-800 uppercase tracking-wider mb-1.5">
+                            {{ __('Weight in Kilograms (kg)') }} <span class="text-red-500">*</span>
                         </label>
-                        <input type="number" step="0.001" min="0.001" name="cargo_weight_tonnes" id="cargo_weight_tonnes" required
-                               x-model.number="weightTonnes"
-                               class="w-full px-3 py-2.5 text-xs rounded-xl border border-emerald-300 bg-emerald-50/20 font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-brand-emerald"
-                               placeholder="e.g. 14.500">
+                        <input type="text" inputmode="decimal" name="cargo_weight_kg" id="cargo_weight_kg" required
+                               x-model="weightKg"
+                               @input="onMainWeightInput()"
+                               @blur="weightKg = normalizeDecimalInput(weightKg)"
+                               class="w-full px-3 py-2.5 text-xs rounded-xl border border-emerald-300 bg-emerald-50/20 font-bold font-mono text-emerald-900 focus:outline-none focus:ring-2 focus:ring-brand-emerald"
+                               placeholder="e.g. 1500 or 34.5">
                     </div>
 
                     <div>
@@ -419,15 +407,27 @@
                                 <input type="hidden" name="eta" :value="computedEtaIso">
                             </div>
                         </div>
-                        <div x-show="calculatedDistanceKm <= 0 || !weightTonnes" x-cloak
+                        <div x-show="calculatedDistanceKm <= 0 || parsedWeightKg <= 0" x-cloak
                              class="mt-2 pt-1.5 border-t border-slate-100 text-[10px] italic text-slate-400">
                             {{ __('Auto-calculates once origin, destination, and weight are filled.') }}
                         </div>
                     </div>
                 </div>
 
-                <!-- Accordion: Optional Cargo Details (Closed by Default) -->
-                <div class="border border-slate-200 rounded-xl overflow-hidden" x-data="{ optionalOpen: false }">
+                @php
+                    $initialOptionalOpen = (bool) (
+                        old('cargo_volume_cbm')
+                        || old('special_instructions')
+                        || !empty(old('handling_tags'))
+                        || !empty(old('items'))
+                        || $errors->has('items')
+                        || $errors->has('items.*')
+                        || $errors->has('cargo_volume_cbm')
+                    );
+                @endphp
+
+                <!-- Accordion: Optional Cargo Details (Auto-opens on validation errors with optional inputs) -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden" x-data="{ optionalOpen: @json($initialOptionalOpen) }">
                     <button type="button" @click="optionalOpen = !optionalOpen"
                             class="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer transition-colors">
                         <span>+ {{ __('Optional Details (Volume, Handling Precautions & Sub-Items)') }}</span>
@@ -438,89 +438,20 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">{{ __('Volume (CBM)') }}</label>
-                                <input type="number" step="0.01" name="cargo_volume_cbm" value="{{ old('cargo_volume_cbm') }}" placeholder="e.g. 32.00"
+                                <input type="text" inputmode="decimal" name="cargo_volume_cbm" id="cargo_volume_cbm" value="{{ old('cargo_volume_cbm') }}" placeholder="e.g. 32.00"
                                        class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-sky">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">{{ __('Handling Notes / Special Instructions') }}</label>
-                                <input type="text" name="special_instructions" value="{{ old('special_instructions') }}"
+                                <input type="text" name="special_instructions" id="special_instructions" value="{{ old('special_instructions') }}"
                                        placeholder="{{ __('e.g. Maintain temperature 18C - 24C.') }}"
                                        class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-sky">
                             </div>
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">{{ __('Cargo Handling Precautions & Warnings') }}</label>
-                            <div class="flex flex-wrap gap-2">
-                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium cursor-pointer">
-                                    <input type="checkbox" name="handling_tags[]" value="FRAGILE" class="rounded text-red-600">
-                                    <span>🍷 {{ __('Fragile') }}</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium cursor-pointer">
-                                    <input type="checkbox" name="handling_tags[]" value="KEEP_DRY" class="rounded text-blue-600">
-                                    <span>☔ {{ __('Keep Dry') }}</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium cursor-pointer">
-                                    <input type="checkbox" name="handling_tags[]" value="THIS_WAY_UP" class="rounded text-amber-600">
-                                    <span>⬆️ {{ __('This Way Up') }}</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium cursor-pointer">
-                                    <input type="checkbox" name="handling_tags[]" value="TEMPERATURE_CONTROLLED" class="rounded text-sky-600">
-                                    <span>❄️ {{ __('Temperature Controlled') }}</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium cursor-pointer">
-                                    <input type="checkbox" name="handling_tags[]" value="DO_NOT_STACK" class="rounded text-purple-600">
-                                    <span>⚠️ {{ __('Do Not Stack') }}</span>
-                                </label>
-                            </div>
-                        </div>
+                        <x-handling-tags-input :selected="old('handling_tags', [])" />
 
-                        <div class="space-y-2 pt-2 border-t border-slate-100">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">{{ __('Cargo Manifest Breakdown (Sub-Items)') }}</h4>
-                                <button type="button" @click="addManifestItem()" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-brand-sky cursor-pointer">
-                                    + {{ __('Add Package Item') }}
-                                </button>
-                            </div>
-                            <div class="overflow-x-auto rounded-xl border border-slate-200">
-                                <table class="w-full text-left text-xs">
-                                    <thead class="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200">
-                                        <tr>
-                                            <th class="py-2 px-3">{{ __('Package / Commodity Item') }}</th>
-                                            <th class="py-2 px-3 w-16 text-center">{{ __('Qty') }}</th>
-                                            <th class="py-2 px-3 w-28">{{ __('Weight (kg)') }}</th>
-                                            <th class="py-2 px-3 w-28">{{ __('HS Code') }}</th>
-                                            <th class="py-2 px-2 w-8"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100">
-                                        <template x-for="(item, idx) in manifestItems" :key="idx">
-                                            <tr>
-                                                <td class="p-1.5">
-                                                    <input type="text" :name="`items[${idx}][item_description]`" x-model="item.description"
-                                                           class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300" placeholder="{{ __('Item description...') }}">
-                                                </td>
-                                                <td class="p-1.5">
-                                                    <input type="number" :name="`items[${idx}][quantity]`" x-model="item.qty" min="1"
-                                                           class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300 text-center">
-                                                </td>
-                                                <td class="p-1.5">
-                                                    <input type="number" step="0.1" :name="`items[${idx}][weight_kg]`" x-model="item.weight" min="0.1"
-                                                           class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300" placeholder="kg">
-                                                </td>
-                                                <td class="p-1.5">
-                                                    <input type="text" :name="`items[${idx}][hs_code]`" x-model="item.hs"
-                                                           class="w-full px-2 py-1 text-xs rounded-lg border border-slate-300" placeholder="8504.40">
-                                                </td>
-                                                <td class="p-1.5 text-center">
-                                                    <button type="button" x-show="manifestItems.length > 1" @click="manifestItems.splice(idx, 1)" class="text-rose-500 hover:text-rose-700 font-bold cursor-pointer">&times;</button>
-                                                </td>
-                                            </tr>
-                                        </template>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                        <x-cargo-manifest-editor />
                     </div>
                 </div>
             </div>
@@ -558,8 +489,11 @@
             const oldDestId = @json(old('destination_location_id', ''));
             const initialOrigin = locations.find(l => String(l.id) === String(oldOriginId)) || null;
             const initialDest = locations.find(l => String(l.id) === String(oldDestId)) || null;
+            const defaultServiceLevelId = @json($serviceLevels->first()?->id);
+            const initialWeightKg = @json(old('cargo_weight_kg', old('cargo_weight_tonnes') !== null && old('cargo_weight_tonnes') !== '' ? (string) round((float) old('cargo_weight_tonnes') * 1000, 1) : ''));
+            const initialManifestItems = @json(old('items', []));
 
-            return {
+            const component = {
                 locations,
                 customers,
                 originOpen: false,
@@ -579,9 +513,7 @@
                 senderLocal: @json(old('sender_phone_local', '')),
                 receiverCode: @json(old('receiver_country_code', '+49')),
                 receiverLocal: @json(old('receiver_phone_local', '')),
-                weightTonnes: @json(old('cargo_weight_tonnes', '')),
                 shippingTier: @json(old('shipping_tier', 'sea')),
-                manifestItems: [{ description: '', qty: 1, weight: '', hs: '' }],
 
                 get originObj() {
                     return this.locations.find(l => String(l.id) === String(this.originId)) || null;
@@ -648,9 +580,9 @@
                     return 16.14;
                 },
                 get calculatedCo2eKg() {
-                    const w = parseFloat(this.weightTonnes) || 0;
-                    if (w <= 0 || this.calculatedDistanceKm <= 0) return 0;
-                    return (w * this.calculatedDistanceKm * this.tierFactorG) / 1000;
+                    const wTonnes = this.parsedWeightKg / 1000;
+                    if (wTonnes <= 0 || this.calculatedDistanceKm <= 0) return 0;
+                    return (wTonnes * this.calculatedDistanceKm * this.tierFactorG) / 1000;
                 },
                 get estimatedDays() {
                     const d = this.calculatedDistanceKm;
@@ -703,9 +635,9 @@
                     return Math.round(base * mult);
                 },
                 previewOptionCo2(loc) {
-                    const w = parseFloat(this.weightTonnes) || 0;
-                    if (w <= 0) return 0;
-                    return (w * this.previewOptionDist(loc) * this.tierFactorG) / 1000;
+                    const wTonnes = this.parsedWeightKg / 1000;
+                    if (wTonnes <= 0) return 0;
+                    return (wTonnes * this.previewOptionDist(loc) * this.tierFactorG) / 1000;
                 },
                 locTypeLabel(type) {
                     if (type === 'airport') return '✈️ {{ __('Airport') }}';
@@ -724,15 +656,21 @@
                     const q = (isOrig ? this.originQuery : this.destQuery || '').trim();
                     if (isOrig) {
                         this.originOpen = true;
-                        if (!q) {
+                        const selectedLabel = this.originObj ? `${this.originObj.name} (${this.originObj.city}, ${this.originObj.country})` : '';
+                        if (!q || q !== selectedLabel) {
                             this.originId = '';
+                        }
+                        if (!q) {
                             this.originExternalResults = [];
                             this.originSearchingMaps = false;
                         }
                     } else {
                         this.destOpen = true;
-                        if (!q) {
+                        const selectedLabel = this.destObj ? `${this.destObj.name} (${this.destObj.city}, ${this.destObj.country})` : '';
+                        if (!q || q !== selectedLabel) {
                             this.destId = '';
+                        }
+                        if (!q) {
                             this.destExternalResults = [];
                             this.destSearchingMaps = false;
                         }
@@ -824,19 +762,38 @@
                 },
                 clearOrigin() { this.originId = ''; this.originQuery = ''; this.originExternalResults = []; },
                 clearDest() { this.destId = ''; this.destQuery = ''; this.destExternalResults = []; },
-                syncPhonesBeforeSubmit() {},
-                addManifestItem() {
-                    this.manifestItems.push({ description: '', qty: 1, weight: '', hs: '' });
+                prepareBeforeSubmit() {
+                    this.normalizeBeforeSubmit();
+                    const volumeEl = document.getElementById('cargo_volume_cbm');
+                    if (volumeEl) {
+                        volumeEl.value = this.normalizeDecimalInput(volumeEl.value);
+                    }
                 },
                 clearFormFields() {
-                    this.originId = ''; this.originQuery = '';
-                    this.destId = ''; this.destQuery = '';
+                    const form = document.getElementById('shipmentCreateForm');
+                    if (form) {
+                        form.querySelectorAll('input[type="text"], input[type="number"], textarea').forEach((el) => {
+                            el.value = '';
+                        });
+                        form.querySelectorAll('input[name="handling_tags[]"]').forEach((cb) => {
+                            cb.checked = false;
+                        });
+                    }
+                    this.originId = ''; this.originQuery = ''; this.originOpen = false; this.originExternalResults = [];
+                    this.destId = ''; this.destQuery = ''; this.destOpen = false; this.destExternalResults = [];
                     this.customerId = '';
-                    this.senderLocal = ''; this.receiverLocal = '';
-                    this.weightTonnes = '';
-                    document.getElementById('shipmentCreateForm')?.reset();
+                    this.serviceLevelId = defaultServiceLevelId;
+                    this.shippingTier = 'sea';
+                    this.senderCode = '+62'; this.senderLocal = '';
+                    this.receiverCode = '+49'; this.receiverLocal = '';
+                    this.weightKg = '';
+                    this.manualWeightOverride = false;
+                    this.wasAutoSynced = false;
+                    this.manifestItems = [{ description: '', qty: 1, weight: '', hs: '' }];
                 }
             };
+
+            return window.EcoHorizonCargoForm.attachManifestState(component, initialManifestItems, initialWeightKg);
         }
     </script>
 </x-app-layout>

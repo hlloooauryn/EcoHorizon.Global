@@ -20,58 +20,14 @@
         </div>
 
         <!-- Filter & Search Panel -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
-            <form action="{{ route('shipments.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
-                <!-- Search -->
-                <div class="md:col-span-2 relative">
-                    <input type="text" name="search" value="{{ request('search') }}" 
-                           placeholder="{{ __('Search tracking #, cargo, shipper, or consignee...') }}" 
-                           class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-sky bg-slate-50">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                </div>
-
-                <!-- Status Filter -->
-                <div>
-                    <select name="status" class="w-full py-2 px-3 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-sky">
-                        <option value="">{{ __('All Statuses') }}</option>
-                        <option value="BOOKED" {{ request('status') === 'BOOKED' ? 'selected' : '' }}>{{ __('Booked') }}</option>
-                        <option value="PICKED_UP" {{ request('status') === 'PICKED_UP' ? 'selected' : '' }}>{{ __('Picked Up') }}</option>
-                        <option value="IN_TRANSIT" {{ request('status') === 'IN_TRANSIT' ? 'selected' : '' }}>{{ __('In Transit') }}</option>
-                        <option value="ARRIVED_AT_TRANSIT_HUB" {{ request('status') === 'ARRIVED_AT_TRANSIT_HUB' ? 'selected' : '' }}>{{ __('At Transit Hub') }}</option>
-                        <option value="ARRIVED_AT_DESTINATION_TERMINAL" {{ request('status') === 'ARRIVED_AT_DESTINATION_TERMINAL' ? 'selected' : '' }}>{{ __('At Destination Terminal') }}</option>
-                        <option value="CUSTOMS_CLEARANCE" {{ request('status') === 'CUSTOMS_CLEARANCE' ? 'selected' : '' }}>{{ __('Customs Clearance') }}</option>
-                        <option value="AWAITING_CUSTOMER_PICKUP" {{ request('status') === 'AWAITING_CUSTOMER_PICKUP' ? 'selected' : '' }}>{{ __('Awaiting Pickup') }}</option>
-                        <option value="OUT_FOR_DELIVERY" {{ request('status') === 'OUT_FOR_DELIVERY' ? 'selected' : '' }}>{{ __('Out for Delivery') }}</option>
-                        <option value="DELIVERED" {{ request('status') === 'DELIVERED' ? 'selected' : '' }}>{{ __('Delivered') }}</option>
-                        <option value="DELAYED" {{ request('status') === 'DELAYED' ? 'selected' : '' }}>{{ __('Delayed') }}</option>
-                        <option value="DELIVERY_EXCEPTION" {{ request('status') === 'DELIVERY_EXCEPTION' ? 'selected' : '' }}>{{ __('Exception Active') }}</option>
-                    </select>
-                </div>
-
-                <!-- Service Level Filter -->
-                <div>
-                    <select name="service_level_id" class="w-full py-2 px-3 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-sky">
-                        <option value="">{{ __('All Service Levels') }}</option>
-                        @foreach($serviceLevels as $sl)
-                            <option value="{{ $sl->id }}" {{ request('service_level_id') == $sl->id ? 'selected' : '' }}>
-                                {{ $sl->code }} ({{ __($sl->name) }})
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Submit & Clear -->
-                <div class="flex items-center gap-2">
-                    <button type="submit" class="flex-1 px-4 py-2 rounded-xl text-xs font-bold bg-brand-sky text-white hover:bg-sky-700 transition-colors shadow-2xs">
-                        {{ __('Filter') }}
-                    </button>
-                    @if(request()->hasAny(['search', 'status', 'service_level_id', 'destination_type', 'exception_status']))
-                        <a href="{{ route('shipments.index') }}" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
-                            {{ __('Reset') }}
-                        </a>
-                    @endif
-                </div>
-            </form>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+            <x-shipment-filter-bar
+                :action="route('shipments.index')"
+                :serviceLevels="$serviceLevels"
+                :carriers="$carriers"
+                :locations="$locations"
+                :showServiceLevel="true"
+            />
         </div>
 
         <!-- Shipments Data Table -->

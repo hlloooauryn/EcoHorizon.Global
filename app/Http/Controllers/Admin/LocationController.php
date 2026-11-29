@@ -42,6 +42,11 @@ class LocationController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'latitude' => \App\Services\ShipmentService::normalizeDecimalInput($request->input('latitude')),
+            'longitude' => \App\Services\ShipmentService::normalizeDecimalInput($request->input('longitude')),
+        ]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'code' => ['required', 'string', 'max:50', 'unique:locations,code'],
@@ -63,7 +68,7 @@ class LocationController extends Controller
             'country_code' => strtoupper(trim($validated['country_code'])),
         ]);
 
-        AuditLog::log('CREATE_LOCATION', $location, "Created location {$location->name} ({$location->code}).");
+        AuditLog::log('CREATE_LOCATION', $location, "Created location {$location->name} ({$location->code}).", null, $location->toArray());
 
         return redirect()->route('admin.locations.index')
             ->with('success', __('Location :name created successfully.', ['name' => $location->name]));
@@ -76,6 +81,11 @@ class LocationController extends Controller
 
     public function update(Request $request, Location $location): RedirectResponse
     {
+        $request->merge([
+            'latitude' => \App\Services\ShipmentService::normalizeDecimalInput($request->input('latitude')),
+            'longitude' => \App\Services\ShipmentService::normalizeDecimalInput($request->input('longitude')),
+        ]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'code' => ['required', 'string', 'max:50', Rule::unique('locations', 'code')->ignore($location->id)],

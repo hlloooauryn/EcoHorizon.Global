@@ -135,13 +135,20 @@
 
         <!-- 4. My Shipments List -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <h3 class="text-sm font-bold text-slate-900">{{ __('My Shipments') }}</h3>
-                <form action="{{ route('customer.dashboard') }}" method="GET" class="flex items-center gap-2">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search tracking #, cargo, or box...') }}"
-                           class="px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:bg-white">
-                    <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-sky text-white">{{ __('Filter') }}</button>
-                </form>
+            <div class="p-4 border-b border-slate-100 space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="text-sm font-bold text-slate-900">{{ __('My Shipments') }}</h3>
+                    <a href="{{ route('shipments.index') }}" class="text-xs font-bold text-brand-sky hover:underline">
+                        {{ __('Open Full Registry') }} &rarr;
+                    </a>
+                </div>
+                <x-shipment-filter-bar
+                    :action="route('customer.dashboard')"
+                    :serviceLevels="$serviceLevels"
+                    :carriers="$carriers"
+                    :locations="$locations"
+                    :showServiceLevel="true"
+                />
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-xs">

@@ -109,16 +109,11 @@ class DeliveryException extends Model
     }
 
     /**
-     * Determine severity level deterministically based on delay hours.
-     * 0-6 hrs: low, >6-24 hrs: medium, >24 hrs: high
+     * Determine severity level deterministically from configured delay thresholds.
      */
     public static function calculateSeverityFromHours(int $hours): string
     {
-        return match (true) {
-            $hours <= 6 => 'low',
-            $hours <= 24 => 'medium',
-            default => 'high',
-        };
+        return strtolower((new \App\Services\EtaService())->classifySeverity($hours));
     }
 
     public function shipment(): BelongsTo

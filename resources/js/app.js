@@ -6,6 +6,13 @@ import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { Chart, registerables } from 'chart.js';
 import Alpine from 'alpinejs';
 import { initEcoHorizonMap } from './map-engine';
+import {
+    normalizeDecimalInput,
+    parseNormalizedNumber,
+    formatKgValue,
+    createManifestStateMixin,
+    attachManifestState,
+} from './cargo-form';
 
 Chart.register(...registerables);
 
@@ -20,5 +27,12 @@ window.L = L;
 window.Chart = Chart;
 window.Alpine = Alpine;
 window.EcoHorizonMap = { init: initEcoHorizonMap };
+window.EcoHorizonCargoForm = {
+    normalizeDecimalInput,
+    parseNormalizedNumber,
+    formatKgValue,
+    createManifestStateMixin,
+    attachManifestState,
+};
 
 Alpine.start();

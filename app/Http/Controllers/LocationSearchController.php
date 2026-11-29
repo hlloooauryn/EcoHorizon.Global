@@ -21,6 +21,8 @@ class LocationSearchController extends Controller
      */
     public function search(Request $request): JsonResponse
     {
+        Gate::authorize('create', Shipment::class);
+
         $query = trim((string) $request->query('q', ''));
         if (mb_strlen($query) < 2) {
             return response()->json([

@@ -45,7 +45,22 @@
             </div>
         @else
             <div class="flex flex-wrap items-center gap-2.5">
-                @if(in_array($shipment->current_status, ['CREATED', 'BOOKED'], true))
+                @if($shipment->current_status === 'CREATED')
+                    <!-- Step: Confirm Booking -->
+                    <form action="{{ route('tracking-events.store', $shipment->id) }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="event_type" value="BOOKED">
+                        <input type="hidden" name="new_status" value="BOOKED">
+                        <input type="hidden" name="event_time" value="{{ now()->format('Y-m-d H:i:s') }}">
+                        <input type="hidden" name="location_name" value="{{ $shipment->originLocation?->name ?? 'Origin Facility' }}">
+                        <input type="hidden" name="latitude" value="{{ $shipment->originLocation?->latitude }}">
+                        <input type="hidden" name="longitude" value="{{ $shipment->originLocation?->longitude }}">
+                        <input type="hidden" name="description" value="Consignment booking confirmed and carrier allocation locked.">
+                        <button type="submit" class="cursor-pointer px-4 py-2 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white shadow-xs transition-all">
+                            ✓ {{ __('Confirm Booking (Booked)') }}
+                        </button>
+                    </form>
+                @elseif($shipment->current_status === 'BOOKED')
                     <!-- Step: Confirm Origin Pickup -->
                     <form action="{{ route('tracking-events.store', $shipment->id) }}" method="POST">
                         @csrf
@@ -54,6 +69,8 @@
                         <input type="hidden" name="new_status" value="PICKED_UP">
                         <input type="hidden" name="event_time" value="{{ now()->format('Y-m-d H:i:s') }}">
                         <input type="hidden" name="location_name" value="{{ $shipment->originLocation?->name ?? 'Origin Facility' }}">
+                        <input type="hidden" name="latitude" value="{{ $shipment->originLocation?->latitude }}">
+                        <input type="hidden" name="longitude" value="{{ $shipment->originLocation?->longitude }}">
                         <input type="hidden" name="description" value="Cargo collected from shipper and staged for departure.">
                         <button type="submit" class="cursor-pointer px-4 py-2 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white shadow-xs transition-all">
                             ✓ {{ __('Confirm Origin Pickup (Picked Up)') }}
@@ -68,6 +85,8 @@
                         <input type="hidden" name="new_status" value="IN_TRANSIT">
                         <input type="hidden" name="event_time" value="{{ now()->format('Y-m-d H:i:s') }}">
                         <input type="hidden" name="location_name" value="{{ $currentLeg->originLocation?->name ?? 'Origin Terminal' }}">
+                        <input type="hidden" name="latitude" value="{{ $currentLeg->originLocation?->latitude }}">
+                        <input type="hidden" name="longitude" value="{{ $currentLeg->originLocation?->longitude }}">
                         <input type="hidden" name="description" value="Departed {{ $currentLeg->originLocation?->city }} toward {{ $currentLeg->destinationLocation?->city }} via {{ $currentLeg->carrier_name }}.">
                         <button type="submit" class="cursor-pointer px-4 py-2 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white shadow-xs transition-all">
                             🚀 {{ __('Dispatch to :dest', ['dest' => $currentLeg->destinationLocation?->city ?? $currentLeg->destinationLocation?->name]) }}
@@ -83,6 +102,8 @@
                             <input type="hidden" name="new_status" value="ARRIVED_AT_TRANSIT_HUB">
                             <input type="hidden" name="event_time" value="{{ now()->format('Y-m-d H:i:s') }}">
                             <input type="hidden" name="location_name" value="{{ $currentLeg->destinationLocation?->name ?? 'Transit Hub' }}">
+                            <input type="hidden" name="latitude" value="{{ $currentLeg->destinationLocation?->latitude }}">
+                            <input type="hidden" name="longitude" value="{{ $currentLeg->destinationLocation?->longitude }}">
                             <input type="hidden" name="description" value="Arrived at intermediate transit hub {{ $currentLeg->destinationLocation?->name }} for next leg relay.">
                             <button type="submit" class="cursor-pointer px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition-all">
                                 ✓ {{ __('Confirm Arrival at :hub', ['hub' => $currentLeg->destinationLocation?->city ?? __('Transit Hub')]) }}
@@ -97,6 +118,8 @@
                             <input type="hidden" name="new_status" value="{{ $requiresLastMile ? 'OUT_FOR_DELIVERY' : 'AWAITING_CUSTOMER_PICKUP' }}">
                             <input type="hidden" name="event_time" value="{{ now()->format('Y-m-d H:i:s') }}">
                             <input type="hidden" name="location_name" value="{{ $currentLeg->destinationLocation?->name ?? 'Destination Customs Gateway' }}">
+                            <input type="hidden" name="latitude" value="{{ $currentLeg->destinationLocation?->latitude }}">
+                            <input type="hidden" name="longitude" value="{{ $currentLeg->destinationLocation?->longitude }}">
                             <input type="hidden" name="description" value="Import customs clearance approved. {{ $requiresLastMile ? 'Proceeding to final-mile handover.' : 'Ready for consignee terminal collection.' }}">
                             <button type="submit" class="cursor-pointer px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-all">
                                 ✓ {{ __('Customs Cleared') }} &rarr; {{ $requiresLastMile ? __('Dispatch Final Mile') : __('Ready for Pickup') }}
@@ -124,6 +147,8 @@
                             <input type="hidden" name="new_status" value="{{ $requiresLastMile ? 'OUT_FOR_DELIVERY' : 'AWAITING_CUSTOMER_PICKUP' }}">
                             <input type="hidden" name="event_time" value="{{ now()->format('Y-m-d H:i:s') }}">
                             <input type="hidden" name="location_name" value="{{ $currentLeg->destinationLocation?->name ?? 'Destination Hub' }}">
+                            <input type="hidden" name="latitude" value="{{ $currentLeg->destinationLocation?->latitude }}">
+                            <input type="hidden" name="longitude" value="{{ $currentLeg->destinationLocation?->longitude }}">
                             <input type="hidden" name="description" value="Arrived at destination corridor and staged for final customer handover.">
                             <button type="submit" class="cursor-pointer px-4 py-2 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white shadow-xs transition-all">
                                 ✓ {{ $requiresLastMile ? __('Dispatch Final Mile Delivery') : __('Mark Ready for Terminal Pickup') }}
@@ -151,6 +176,8 @@
                             <option value="WEATHER_DELAY">{{ __('Weather Delay') }}</option>
                             <option value="CUSTOMS_HOLD">{{ __('Customs Hold') }}</option>
                             <option value="DOCUMENTATION_ISSUE">{{ __('Documentation Issue') }}</option>
+                            <option value="DAMAGED">{{ __('Damaged Cargo') }}</option>
+                            <option value="MISROUTED">{{ __('Corridor Diversion / Reroute') }}</option>
                         </select>
                         <select name="severity" required class="py-1.5 px-2.5 text-xs rounded-lg border border-amber-300 bg-white">
                             <option value="low">{{ __('Low (+6h)') }}</option>

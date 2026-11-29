@@ -61,7 +61,7 @@ class CarrierController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        AuditLog::log('CREATE_CARRIER', $carrier, "Created carrier {$carrier->name} ({$carrier->code}).");
+        AuditLog::log('CREATE_CARRIER', $carrier, "Created carrier {$carrier->name} ({$carrier->code}).", null, $carrier->toArray());
 
         return redirect()->route('admin.carriers.index')
             ->with('success', __('Carrier :name created successfully.', ['name' => $carrier->name]));

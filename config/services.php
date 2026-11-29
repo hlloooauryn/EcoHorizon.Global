@@ -23,10 +23,10 @@ return [
         'tile_url' => env('MAP_TILE_URL', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
         'reference_url' => env('MAP_REFERENCE_URL', 'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'),
         'google_satellite_url' => env('MAP_GOOGLE_SATELLITE_URL', 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'),
-        'vector_url' => env('MAP_VECTOR_URL', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'),
+        'vector_url' => env('MAP_VECTOR_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
         'attribution' => env('MAP_ATTRIBUTION', '&copy; Esri &mdash; Earthstar Geographics'),
         'google_attribution' => env('MAP_GOOGLE_ATTRIBUTION', '&copy; Google Maps Satellite'),
-        'vector_attribution' => env('MAP_VECTOR_ATTRIBUTION', '&copy; Esri &mdash; OpenStreetMap contributors'),
+        'vector_attribution' => env('MAP_VECTOR_ATTRIBUTION', '&copy; OpenStreetMap contributors'),
     ],
 
     'routing' => [

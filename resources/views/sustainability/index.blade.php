@@ -69,8 +69,21 @@
         </div>
 
         <!-- Mode Comparison Breakdown -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
-            <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Transport Mode Share & Emissions') }}</h2>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ __('Transport Mode Share & Emissions') }}</h2>
+                    <p class="text-[11px] text-slate-500 mt-0.5">{{ __('Direct comparison of total CO₂e output and corridor distance across active transport modes.') }}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Chart.js &bull; ISO 14083
+                </span>
+            </div>
+
+            <div class="h-64 w-full relative">
+                <canvas id="sustainabilityModeChart"></canvas>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach(['sea' => __('Maritime Shipping'), 'land' => __('Overland Road Freight'), 'air' => __('Intercontinental Airfreight')] as $modeKey => $modeName)
                     @php
@@ -230,4 +243,57 @@
         </div>
 
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const canvas = document.getElementById('sustainabilityModeChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+
+            const chartPayload = @json($modeChartData);
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: chartPayload.labels,
+                    datasets: [
+                        {
+                            label: @json(__('Estimated Emissions (kg CO₂e)')),
+                            data: chartPayload.co2e_kg,
+                            backgroundColor: ['#0284C7', '#10B981', '#6366F1'],
+                            borderRadius: 8,
+                            yAxisID: 'y',
+                        },
+                        {
+                            label: @json(__('Corridor Distance (km)')),
+                            data: chartPayload.distance_km,
+                            backgroundColor: ['rgba(14, 165, 233, 0.25)', 'rgba(16, 185, 129, 0.25)', 'rgba(99, 102, 241, 0.25)'],
+                            borderColor: ['#0284C7', '#10B981', '#6366F1'],
+                            borderWidth: 1.5,
+                            borderRadius: 8,
+                            yAxisID: 'y1',
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            beginAtZero: true,
+                            title: { display: true, text: 'kg CO₂e', font: { size: 11 } },
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            beginAtZero: true,
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'km', font: { size: 11 } },
+                        },
+                    },
+                },
+            });
+        });
+    </script>
 </x-app-layout>

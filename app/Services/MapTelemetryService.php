@@ -223,9 +223,71 @@ class MapTelemetryService
 
         return [
             'mapRoute' => $mapRoute,
+            'trackingPoints' => self::formatTrackingPoints($shipment, $customerVisibleOnly),
             'weatherData' => $weatherData,
             'activeExceptions' => $activeExceptions,
         ];
+    }
+
+    /**
+     * Build clickable tracking event marker points for single-shipment Leaflet maps.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function formatTrackingPoints(Shipment $shipment, bool $customerVisibleOnly = false): array
+    {
+        $events = $shipment->relationLoaded('trackingEvents')
+            ? $shipment->trackingEvents
+            : $shipment->trackingEvents()->get();
+
+        if ($customerVisibleOnly) {
+            $events = $events->where('is_customer_visible', true);
+        }
+
+        $legsById = $shipment->transportLegs->keyBy('id');
+        $points = [];
+
+        foreach ($events->sortBy([['event_time', 'asc'], ['id', 'asc']]) as $ev) {
+            $lat = $ev->latitude !== null ? (float) $ev->latitude : null;
+            $lon = $ev->longitude !== null ? (float) $ev->longitude : null;
+
+            if ($lat === null || $lon === null) {
+                $leg = $ev->transport_leg_id ? $legsById->get($ev->transport_leg_id) : null;
+                $useDest = in_array($ev->event_type, ['ARRIVED_HUB', 'HUB_ARRIVAL', 'ARRIVED_TERMINAL', 'CUSTOMS_CLEARED', 'DELIVERED', 'DELIVERY_CONFIRMATION', 'HANDOVER'], true)
+                    || in_array($ev->status_after_event, ['ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'AWAITING_CUSTOMER_PICKUP', 'DELIVERED'], true);
+
+                $fallbackLoc = $leg
+                    ? ($useDest ? $leg->destinationLocation : $leg->originLocation)
+                    : ($useDest ? $shipment->destinationLocation : $shipment->originLocation);
+
+                if ($fallbackLoc && $fallbackLoc->latitude !== null && $fallbackLoc->longitude !== null) {
+                    $lat = (float) $fallbackLoc->latitude;
+                    $lon = (float) $fallbackLoc->longitude;
+                }
+            }
+
+            if ($lat === null || $lon === null) {
+                continue;
+            }
+
+            $isException = in_array($ev->event_type, ['EXCEPTION_LOGGED', 'DELAYED'], true)
+                || in_array($ev->status_after_event, ['DELAYED', 'DELIVERY_EXCEPTION', 'CRITICAL_EXCEPTION'], true);
+
+            $points[] = [
+                'id' => $ev->id,
+                'event_type' => $ev->event_type,
+                'event_label' => __(ucwords(strtolower(str_replace('_', ' ', (string) $ev->event_type)))),
+                'status' => $ev->status_after_event ?? $shipment->current_status,
+                'event_time_utc' => $ev->event_time?->copy()->setTimezone('UTC')->format('M d, Y H:i') . ' UTC',
+                'location_name' => $ev->location_name ?: ($shipment->originLocation?->name ?? 'Checkpoint'),
+                'description' => __((string) $ev->description),
+                'is_exception' => $isException,
+                'lat' => $lat,
+                'lon' => $lon,
+            ];
+        }
+
+        return $points;
     }
 
     /**
@@ -289,8 +351,8 @@ class MapTelemetryService
      */
     public static function frontendMapConfig(): array
     {
-        $fallbackVectorUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
-        $fallbackVectorAttribution = '&copy; Esri &mdash; OpenStreetMap contributors';
+        $fallbackVectorUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        $fallbackVectorAttribution = '&copy; OpenStreetMap contributors';
 
         $configuredVectorUrl = (string) config('services.maps.vector_url', '');
         $configuredVectorAttribution = (string) config('services.maps.vector_attribution', '');
@@ -336,6 +398,10 @@ class MapTelemetryService
                 'sea' => __('Sea Freight'),
                 'air' => __('Air Cargo'),
                 'land' => __('Land Transit'),
+                'checkpoint' => __('Journey Checkpoint'),
+                'status' => __('Status'),
+                'location' => __('Location'),
+                'timestamp' => __('Time'),
             ],
         ];
     }

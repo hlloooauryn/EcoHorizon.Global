@@ -39,6 +39,48 @@ class AuditLog extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function shortAuditableLabel(): string
+    {
+        if (empty($this->auditable_type)) {
+            return 'System';
+        }
+
+        return class_basename($this->auditable_type) . ' #' . ($this->auditable_id ?? '?');
+    }
+
+    /**
+     * Build clean field-level before/after diff rows excluding sensitive or noisy fields.
+     *
+     * @return array<int, array{field: string, old: mixed, new: mixed}>
+     */
+    public function sanitizedDiffRows(): array
+    {
+        $ignored = ['password', 'remember_token', 'updated_at', 'created_at', 'email_verified_at'];
+        $old = is_array($this->old_values) ? $this->old_values : [];
+        $new = is_array($this->new_values) ? $this->new_values : [];
+
+        $keys = array_unique(array_merge(array_keys($old), array_keys($new)));
+        $rows = [];
+
+        foreach ($keys as $key) {
+            if (in_array($key, $ignored, true)) {
+                continue;
+            }
+            $oldVal = $old[$key] ?? null;
+            $newVal = $new[$key] ?? null;
+            if (!empty($old) && !empty($new) && $oldVal === $newVal) {
+                continue;
+            }
+            $rows[] = [
+                'field' => (string) $key,
+                'old' => is_array($oldVal) ? json_encode($oldVal) : $oldVal,
+                'new' => is_array($newVal) ? json_encode($newVal) : $newVal,
+            ];
+        }
+
+        return $rows;
+    }
+
     public static function log(
         string $action,
         Model $auditable,

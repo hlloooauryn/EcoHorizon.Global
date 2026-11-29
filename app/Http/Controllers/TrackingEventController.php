@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Shipment;
 use App\Models\TransportLeg;
 use App\Services\ShipmentLifecycleService;
+use App\Services\ShipmentService;
+use App\Services\TrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class TrackingEventController extends Controller
 {
@@ -14,27 +17,44 @@ class TrackingEventController extends Controller
     {
         Gate::authorize('recordEvent', $shipment);
 
+        $request->merge([
+            'latitude' => ShipmentService::normalizeDecimalInput($request->input('latitude')),
+            'longitude' => ShipmentService::normalizeDecimalInput($request->input('longitude')),
+        ]);
+
         $validated = $request->validate([
             'event_type' => ['required', 'string'],
             'new_status' => ['required', 'string'],
-            'transport_leg_id' => ['nullable', 'exists:transport_legs,id'],
+            'transport_leg_id' => [
+                'nullable',
+                Rule::exists('transport_legs', 'id')->where(fn ($q) => $q->where('shipment_id', $shipment->id)),
+            ],
             'event_time' => ['required', 'date'],
             'location_name' => ['required', 'string', 'max:255'],
-            'latitude' => ['nullable', 'numeric'],
-            'longitude' => ['nullable', 'numeric'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'description' => ['required', 'string'],
             'is_customer_visible' => ['nullable', 'boolean'],
             'proof_notes' => ['nullable', 'string'],
             'receiver_name' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $coords = TrackingService::resolveEventCoordinates(
+            $shipment,
+            $validated['latitude'] ?? null,
+            $validated['longitude'] ?? null,
+            $validated['transport_leg_id'] ?? null,
+            $validated['event_type'],
+            $validated['new_status']
+        );
+
         $eventData = [
             'transport_leg_id' => $validated['transport_leg_id'] ?? null,
             'event_type' => $validated['event_type'],
             'event_time' => $validated['event_time'],
             'location_name' => $validated['location_name'],
-            'latitude' => $validated['latitude'] ?? null,
-            'longitude' => $validated['longitude'] ?? null,
+            'latitude' => $coords['latitude'],
+            'longitude' => $coords['longitude'],
             'description' => $validated['description'],
             'is_customer_visible' => $request->boolean('is_customer_visible', true),
             'proof_notes' => $validated['proof_notes'] ?? null,

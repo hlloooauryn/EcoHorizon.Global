@@ -108,7 +108,8 @@
             <form action="{{ route('track.search') }}" method="GET" class="relative flex items-center">
                 <div class="relative w-full shadow-inner rounded-2xl">
                     <input id="tracking-search-input" type="text" name="tracking_number" required
-                           placeholder="{{ __('Enter shipment tracking number (e.g. :sample)...', ['sample' => $sampleTrackingNumber]) }}"
+                           value="{{ old('tracking_number', session('track_query', '')) }}"
+                           placeholder="{{ __('Tracking #, item name, or HS code (e.g. :sample)...', ['sample' => $sampleTrackingNumber]) }}"
                            class="w-full pl-5 pr-36 py-3.5 rounded-2xl bg-slate-50 text-slate-900 placeholder-slate-400 text-xs sm:text-sm font-mono font-semibold focus:outline-none focus:ring-4 focus:ring-brand-sky/40 focus:bg-white uppercase placeholder:normal-case transition-all border border-slate-200">
                     <button type="submit"
                             class="absolute right-1.5 top-1.5 bottom-1.5 px-6 rounded-xl font-bold text-xs bg-gradient-to-r from-brand-sky to-brand-teal text-white hover:opacity-95 shadow-md transition-all flex items-center gap-2 cursor-pointer">
@@ -117,6 +118,42 @@
                     </button>
                 </div>
             </form>
+
+            @if(session('track_matches') && is_array(session('track_matches')))
+                <div class="mt-3 pt-3 border-t border-slate-100 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-bold text-slate-800">
+                            {{ __('Matching Consignments Found') }} ({{ count(session('track_matches')) }})
+                        </span>
+                        <span class="text-[11px] text-slate-500">
+                            {{ __('Select a shipment to view tracking details') }}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        @foreach(session('track_matches') as $match)
+                            <a href="{{ route('track.show', $match['tracking_number']) }}"
+                               class="p-3 rounded-2xl border border-slate-200 hover:border-brand-sky bg-slate-50/70 hover:bg-sky-50/60 transition-all space-y-1.5 group">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-mono font-bold text-xs text-slate-900 group-hover:text-brand-sky">{{ $match['tracking_number'] }}</span>
+                                    <x-status-badge :status="$match['current_status']" />
+                                </div>
+                                <div class="text-[11px] text-slate-600 truncate">
+                                    {{ $match['origin'] }} &rarr; {{ $match['destination'] }} &bull; {{ $match['cargo_description'] }}
+                                </div>
+                                @if(!empty($match['matched_items']))
+                                    <div class="flex flex-wrap gap-1">
+                                        @foreach(array_slice($match['matched_items'], 0, 2) as $mi)
+                                            <span class="px-2 py-0.5 rounded bg-white border border-sky-200 text-[10px] font-medium text-sky-900">
+                                                {{ $mi['description'] }}@if(!empty($mi['hs_code'])) <span class="font-mono text-slate-500">({{ $mi['hs_code'] }})</span>@endif
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 

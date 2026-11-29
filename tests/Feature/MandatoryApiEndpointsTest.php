@@ -169,7 +169,15 @@ class MandatoryApiEndpointsTest extends TestCase
             ->getJson('/api/shipments/' . $shipment->id . '/exceptions');
         $getExceptionsResponse->assertStatus(200)->assertJsonPath('success', true);
 
-        // PATCH /api/exceptions/{id}
+        // PATCH /api/exceptions/{id} — Sequential transition OPEN -> INVESTIGATING -> RESOLVED
+        $investigateResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->patchJson('/api/exceptions/' . $exceptionId, [
+                'status' => 'INVESTIGATING',
+            ]);
+        $investigateResponse->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.status', 'INVESTIGATING');
+
         $patchExceptionResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->patchJson('/api/exceptions/' . $exceptionId, [
                 'status' => 'RESOLVED',

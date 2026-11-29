@@ -30,6 +30,11 @@
                             {{ __('Critical Exception') }}
                         </span>
                     @endif
+                    @if($delayReason = $shipment->delayReasonSummary(true))
+                        <span class="block w-full text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-1">
+                            <strong>{{ __('Delay Reason:') }}</strong> {{ $delayReason }}
+                        </span>
+                    @endif
                 </div>
                 <p class="text-sm text-slate-500 mt-1">
                     {{ $shipment->originLocation->name }} ({{ $shipment->originLocation->country }}) 
@@ -118,10 +123,13 @@
             <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Cargo Specifications') }}</div>
                 <div class="text-base sm:text-lg font-bold text-slate-900">
-                    {{ number_format($shipment->cargo_weight_tonnes, 2) }} <span class="text-xs font-normal text-slate-500">{{ __('Tonnes') }}</span>
+                    {{ $shipment->formattedWeightSummary() }}
                 </div>
                 <div class="text-xs text-slate-500 mt-0.5 truncate" title="{{ $shipment->cargo_description }}">
                     {{ $shipment->package_count }}x {{ $shipment->package_type }}
+                    @if($shipment->cargo_volume_cbm !== null)
+                        &bull; {{ number_format((float) $shipment->cargo_volume_cbm, 2) }} m³ (CBM)
+                    @endif
                 </div>
             </div>
 
@@ -252,44 +260,11 @@
                         {{ __('Milestone Chronology & Tracking History') }}
                     </h3>
 
-                    @if($shipment->trackingEvents->isEmpty())
-                        <div class="p-8 text-center text-sm text-slate-400">
-                            {{ __('No tracking events recorded yet for this journey.') }}
-                        </div>
-                    @else
-                        <div class="relative border-l-2 border-slate-200 ml-3 sm:ml-4 space-y-6">
-                            @foreach($shipment->trackingEvents as $event)
-                                @php
-                                    $isDeliveryCompletion = in_array($event->event_type, ['DELIVERED', 'HANDOVER']) || ($shipment->isDelivered() && $loop->first);
-                                @endphp
-                                <div class="relative pl-6 sm:pl-8">
-                                    <!-- Event Node Marker -->
-                                    <div class="absolute -left-[9px] top-1 w-4 h-4 rounded-full border-2 border-white 
-                                        {{ $isDeliveryCompletion ? 'bg-emerald-500 ring-4 ring-emerald-100' : ($loop->first ? 'bg-[#2563EB] ring-4 ring-blue-100' : 'bg-slate-400') }}"></div>
-
-                                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
-                                        <div class="text-sm font-bold {{ $isDeliveryCompletion ? 'text-emerald-700' : 'text-slate-900' }} flex items-center gap-2">
-                                            <span class="{{ $isDeliveryCompletion ? 'px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200' : '' }}">
-                                                {{ __(str_replace('_', ' ', $event->event_type)) }}
-                                            </span>
-                                            <span class="text-xs font-normal text-slate-500">{{ __('at') }} {{ $event->location_name }}</span>
-                                        </div>
-                                        <div class="text-xs font-mono text-slate-400">
-                                            {{ $event->event_time->format('M d, Y &bull; H:i') }} UTC
-                                        </div>
-                                    </div>
-
-                                    <p class="text-xs text-slate-600 leading-relaxed">{{ __($event->description) }}</p>
-
-                                    @if($event->proof_notes)
-                                        <div class="mt-1.5 text-[11px] font-mono text-slate-700 bg-slate-50 p-2 rounded border border-slate-200">
-                                            {{ __('Proof / Notes:') }} {{ $event->proof_notes }}
-                                        </div>
-                                    @endif
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
+                    <x-tracking-timeline
+                        :events="$shipment->trackingEvents"
+                        :shipment="$shipment"
+                        :emptyText="__('No tracking events recorded yet for this journey.')"
+                    />
                 </div>
             </div>
 
@@ -395,6 +370,7 @@
                 elementId: 'shipmentMap',
                 mode: 'single',
                 data: @json($mapRoute),
+                trackingPoints: @json($trackingPoints ?? []),
                 mapConfig: @json($mapConfig),
                 isShipmentDelayed: @json($shipment->isDelayed() || $shipment->hasCriticalException()),
                 isShipmentDelivered: @json($shipment->isDelivered()),

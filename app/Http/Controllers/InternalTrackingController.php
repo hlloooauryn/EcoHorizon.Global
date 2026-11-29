@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DeliveryException;
 use App\Models\Shipment;
 use App\Services\MapTelemetryService;
+use App\Services\TrackingService;
 use Illuminate\Http\Request;
 
 class InternalTrackingController extends Controller
@@ -16,19 +17,35 @@ class InternalTrackingController extends Controller
     {
         $user = auth()->user();
 
+        $isCustomer = $user->isCustomer();
+
         $query = Shipment::query()->with([
             'originLocation',
             'destinationLocation',
             'serviceLevel',
             'customer',
             'transportLegs' => fn($q) => $q->orderBy('sequence_number', 'asc')->with(['originLocation', 'destinationLocation', 'emissionFactor']),
-            'trackingEvents' => fn($q) => $q->orderBy('event_time', 'desc'),
-            'deliveryExceptions' => fn($q) => $q->orderBy('created_at', 'desc'),
-            'activeExceptions',
+            'trackingEvents' => function ($q) use ($isCustomer) {
+                if ($isCustomer) {
+                    $q->where('is_customer_visible', true);
+                }
+                $q->orderBy('event_time', 'asc')->orderBy('id', 'asc');
+            },
+            'deliveryExceptions' => function ($q) use ($isCustomer) {
+                if ($isCustomer) {
+                    $q->where('is_customer_visible', true);
+                }
+                $q->orderBy('created_at', 'desc');
+            },
+            'activeExceptions' => function ($q) use ($isCustomer) {
+                if ($isCustomer) {
+                    $q->where('is_customer_visible', true);
+                }
+            },
             'items',
         ]);
 
-        if ($user->isCustomer()) {
+        if ($isCustomer) {
             $query->where('customer_user_id', $user->id);
         }
 
@@ -58,19 +75,19 @@ class InternalTrackingController extends Controller
         $recentShipments = $hotShipments->concat($recentActiveShipments)->take(15);
 
         $searchCode = $tracking_number ?: $request->input('tracking_number');
+        $searchQuery = trim((string) ($searchCode ?? ''));
         $shipment = null;
+        $matchingShipments = collect();
 
-        if (!empty($searchCode)) {
-            $cleanCode = strtoupper(trim((string) $searchCode));
-            $shipment = (clone $query)->where(function ($sub) use ($cleanCode) {
-                $sub->where('tracking_number', $cleanCode)
-                    ->orWhereHas('items', function ($iq) use ($cleanCode) {
-                        $iq->where('item_description', 'like', "%{$cleanCode}%")
-                           ->orWhere('hs_code', $cleanCode);
-                    });
-            })->first();
+        if ($searchQuery !== '') {
+            $cleanCode = strtoupper($searchQuery);
+            $resolved = TrackingService::resolveSearchMatches($query, $searchQuery, 15);
 
-            if (!$shipment) {
+            if ($resolved['exact']) {
+                $shipment = $resolved['exact'];
+            } elseif ($resolved['matches']->isNotEmpty()) {
+                $matchingShipments = $resolved['matches'];
+            } else {
                 if ($user->isCustomer() && Shipment::where('tracking_number', $cleanCode)->exists()) {
                     abort(403, __('Unauthorized access to this consignment record.'));
                 }
@@ -81,21 +98,25 @@ class InternalTrackingController extends Controller
         }
 
         $telemetry = $shipment
-            ? MapTelemetryService::buildShipmentDetailTelemetry($shipment, $user->isCustomer())
-            : ['mapRoute' => [], 'weatherData' => null, 'activeExceptions' => []];
+            ? MapTelemetryService::buildShipmentDetailTelemetry($shipment, $isCustomer)
+            : ['mapRoute' => [], 'trackingPoints' => [], 'weatherData' => null, 'activeExceptions' => []];
 
         $weatherData = $telemetry['weatherData'];
         $mapRoute = $telemetry['mapRoute'];
+        $trackingPoints = $telemetry['trackingPoints'];
         $activeExceptions = $telemetry['activeExceptions'];
         $mapConfig = MapTelemetryService::frontendMapConfig();
 
         return view('tracking.index', compact(
             'shipment',
+            'matchingShipments',
+            'searchQuery',
             'recentShipments',
             'hotShipments',
             'recentActiveShipments',
             'weatherData',
             'mapRoute',
+            'trackingPoints',
             'activeExceptions',
             'mapConfig'
         ));

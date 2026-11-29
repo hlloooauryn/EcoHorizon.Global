@@ -12,7 +12,7 @@ class ShipmentPolicy
      */
     public function viewAny(User $user): bool
     {
-        return in_array($user->role, ['admin', 'operator', 'customer'], true);
+        return $user->canManageShipments() || $user->isCustomer();
     }
 
     /**
@@ -22,11 +22,11 @@ class ShipmentPolicy
      */
     public function view(User $user, Shipment $shipment): bool
     {
-        if (in_array($user->role, ['admin', 'operator'], true)) {
+        if ($user->canManageShipments()) {
             return true;
         }
 
-        return $user->role === 'customer' && $shipment->customer_user_id === $user->id;
+        return $user->isCustomer() && $shipment->customer_user_id === $user->id;
     }
 
     /**
@@ -34,7 +34,7 @@ class ShipmentPolicy
      */
     public function create(User $user): bool
     {
-        return in_array($user->role, ['admin', 'operator'], true);
+        return $user->canManageShipments();
     }
 
     /**
@@ -42,7 +42,7 @@ class ShipmentPolicy
      */
     public function update(User $user, Shipment $shipment): bool
     {
-        return in_array($user->role, ['admin', 'operator'], true);
+        return $user->canManageShipments();
     }
 
     /**
@@ -50,7 +50,7 @@ class ShipmentPolicy
      */
     public function delete(User $user, Shipment $shipment): bool
     {
-        return $user->role === 'admin';
+        return $user->isAdmin();
     }
 
     /**
@@ -58,7 +58,7 @@ class ShipmentPolicy
      */
     public function recordEvent(User $user, Shipment $shipment): bool
     {
-        return in_array($user->role, ['admin', 'operator'], true);
+        return $user->canManageShipments();
     }
 
     /**
@@ -66,7 +66,7 @@ class ShipmentPolicy
      */
     public function manageExceptions(User $user, Shipment $shipment): bool
     {
-        return in_array($user->role, ['admin', 'operator'], true);
+        return $user->canManageShipments();
     }
 }
 

@@ -16,21 +16,11 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         $query = Shipment::where('customer_user_id', $user->id)
-            ->with(['originLocation', 'destinationLocation', 'serviceLevel', 'transportLegs', 'items', 'activeExceptions']);
+            ->with(['originLocation', 'destinationLocation', 'serviceLevel', 'transportLegs', 'items', 'activeExceptions'])
+            ->applyRegistryFilters($request);
 
-        if ($request->filled('status')) {
-            $query->where('current_status', $request->status);
-        }
-
-        if ($request->filled('search')) {
-            $search = trim($request->search);
-            $query->where(function ($q) use ($search) {
-                $q->where('tracking_number', 'like', "%{$search}%")
-                  ->orWhere('cargo_description', 'like', "%{$search}%");
-            });
-        }
-
-        $shipments = $query->orderBy('created_at', 'desc')->paginate(10);
+        $shipments = $query->paginate(10)->withQueryString();
+        $filterOptions = Shipment::registryFilterOptions($user);
 
         $rawMapShipments = Shipment::where('customer_user_id', $user->id)
             ->with([
@@ -85,7 +75,7 @@ class DashboardController extends Controller
             });
         }
 
-        return view('customer.dashboard', compact(
+        return view('customer.dashboard', array_merge(compact(
             'shipments',
             'stats',
             'mapShipments',
@@ -93,6 +83,6 @@ class DashboardController extends Controller
             'customerNotifications',
             'mapFilterCounts',
             'mapConfig'
-        ));
+        ), $filterOptions));
     }
 }

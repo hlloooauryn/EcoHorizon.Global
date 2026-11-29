@@ -46,7 +46,7 @@ Berbeda dari aplikasi pelacakan kurir ritel biasa, EcoHorizon Global dirancang k
 ## 2. Key Platform Features & Innovations
 
 ### 🛰️ Interactive Global Corridor & Hybrid GIS Routing Engine
-* **Multi-Basemap Satelit & Vektor**: Mendukung **Esri World Imagery + Reference Labels**, **Google Satellite Hybrid**, dan **Clean Vector (CARTO Voyager)** melalui pengalih basemap terpadu di sudut peta.
+* **Multi-Basemap Satelit & OpenStreetMap**: Mendukung **Esri World Imagery + Reference Labels**, **Google Satellite Hybrid**, dan **OpenStreetMap Standard Vector** melalui pengalih basemap terpadu di sudut peta.
 * **Mesin Rute Geospasial Hibrida (*RouteGeometryService*)**:
   * **Jalur Darat Nyata (OSRM + Cache)**: Menggunakan OSRM driving route API yang di-*cache* persisten dengan fallback koridor jalan raya regional agar garis rute mengikuti jalan darat nyata.
   * **Graf Pelayaran Maritim Global (*Dijkstra Sea-Lane Waypoints*)**: Menghubungkan simpul selat & terusan strategis dunia (Selat Malaka, Suez, Bab-el-Mandeb, Gibraltar, Tanjung Harapan, Terusan Panama, Samudra Pasifik) sehingga rute laut tidak memotong benua.
@@ -82,10 +82,10 @@ Berbeda dari aplikasi pelacakan kurir ritel biasa, EcoHorizon Global dirancang k
 
 | Komponen | Teknologi | Keterangan |
 | :--- | :--- | :--- |
-| **Backend Framework** | [Laravel 11.x](https://laravel.com) | Arsitektur modern PHP 8.2+ dengan Controller-Service Pattern |
-| **Frontend UI Engine** | Blade + [Tailwind CSS 3.4](https://tailwindcss.com) + Alpine.js | Antarmuka bersih, responsif, dan terpadu |
+| **Backend Framework** | [Laravel 11.x](https://laravel.com) | Arsitektur modern PHP 8.3+ dengan Controller-Service Pattern |
+| **Frontend UI Engine** | Blade + [Tailwind CSS 3.4](https://tailwindcss.com) + Vanilla JS / Alpine.js | Antarmuka bersih, responsif, dan terpadu |
 | **Asset Bundler** | [Vite 6.x](https://vitejs.dev) | Kompilasi aset frontend dan bundel Leaflet lokal |
-| **Geospatial GIS** | [Leaflet.js](https://leafletjs.com), Esri/Google Tiles, & OSRM | Pemetaan koridor satelit/vektor, Dijkstra sea-lanes, dan antimeridian split |
+| **Geospatial GIS** | [Leaflet.js](https://leafletjs.com), Esri/Google/OpenStreetMap Tiles, & OSRM | Pemetaan koridor satelit/OSM, Dijkstra sea-lanes, dan antimeridian split |
 | **Data Visualizations** | [Chart.js 4.4](https://www.chartjs.org) | Visualisasi distribusi moda transportasi dan analitik emisi GLEC |
 | **Database Support** | MySQL 8.x / SQLite 3 | Dukungan database relasional lintas lingkungan |
 | **API Authentication**| Laravel Sanctum | Pengamanan token Bearer dengan RBAC ketat (`customer` lock pada registrasi publik) |

@@ -21,15 +21,7 @@ class DashboardController extends Controller
             ->get();
 
         $delayedShipments = Shipment::with(['originLocation', 'destinationLocation', 'serviceLevel'])
-            ->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
-            ->where(function ($q) {
-                $q->whereIn('current_status', ['DELAYED', 'DELIVERY_EXCEPTION', 'CRITICAL_EXCEPTION'])
-                  ->orWhere(function ($sub) {
-                      $sub->whereIn('current_status', ['IN_TRANSIT', 'PICKED_UP'])
-                          ->whereNotNull('eta')
-                          ->where('eta', '<', now());
-                  });
-            })
+            ->whereDelayed()
             ->get();
 
         $awaitingPickup = Shipment::with(['originLocation', 'destinationLocation', 'serviceLevel'])
@@ -116,6 +108,16 @@ class DashboardController extends Controller
             ->take(10)
             ->get();
 
+        $statusChartData = [
+            'labels' => [__('Booked / Pending'), __('In Transit'), __('Delivered'), __('Delayed / Alerts')],
+            'counts' => [
+                Shipment::whereIn('current_status', ['CREATED', 'BOOKED'])->count(),
+                $inTransit,
+                $delivered,
+                $delayedCount,
+            ],
+        ];
+
         return view('operator.dashboard', compact(
             'upcomingArrivals',
             'delayedShipments',
@@ -124,6 +126,7 @@ class DashboardController extends Controller
             'recentEvents',
             'activeShipments',
             'stats',
+            'statusChartData',
             'carrierStats',
             'mapShipments',
             'recentShipments',

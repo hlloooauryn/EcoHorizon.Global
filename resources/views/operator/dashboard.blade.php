@@ -27,11 +27,16 @@
         </div>
 
         <!-- 2. Operational KPI Grid -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('In Transit') }}</div>
                 <div class="text-2xl font-black text-brand-sky font-mono mt-1">{{ $stats['in_transit'] }}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">{{ $stats['total_shipments'] }} {{ __('Total Registered') }}</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-teal-200 bg-teal-50/20 shadow-2xs">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-teal-800">{{ __('Delivered') }}</div>
+                <div class="text-2xl font-black text-teal-700 font-mono mt-1">{{ $stats['delivered'] }}</div>
+                <div class="text-[11px] text-teal-700 mt-0.5">{{ __('Completed handovers') }}</div>
             </div>
             <div class="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-2xs">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">{{ __('Schedule Delayed') }}</div>
@@ -149,12 +154,22 @@
 
         </div>
 
-        <!-- 4. Carrier Delay Rates (Real DB Calculation) & Recent Shipments -->
+        <!-- 4. Fleet Status Chart & Carrier Delay Rates + Recent Shipments -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-                <h3 class="text-sm font-bold text-slate-900">{{ __('Carrier Schedule Delay Rates') }}</h3>
-                <p class="text-[11px] text-slate-500">{{ __('Real percentage of legs currently delayed per carrier') }}</p>
-                <div class="space-y-3 pt-1">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">{{ __('Fleet Status Distribution') }}</h3>
+                    <p class="text-[11px] text-slate-500">{{ __('Live database volume across operational stages') }}</p>
+                    <div class="h-44 mt-3 relative">
+                        <canvas id="operatorStatusChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 space-y-3">
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">{{ __('Carrier Schedule Delay Rates') }}</h4>
+                        <p class="text-[11px] text-slate-500">{{ __('Real percentage of legs currently delayed per carrier') }}</p>
+                    </div>
                     @forelse($carrierStats as $cs)
                         <div>
                             <div class="flex items-center justify-between text-xs mb-1">
@@ -234,6 +249,31 @@
                 }).forEach(([key, btnId]) => {
                     document.getElementById(btnId)?.addEventListener('click', () => window._opMap?.switchTile(key));
                 });
+            }
+
+            if (typeof Chart !== 'undefined') {
+                const statusEl = document.getElementById('operatorStatusChart');
+                if (statusEl) {
+                    const statusPayload = @json($statusChartData);
+                    new Chart(statusEl, {
+                        type: 'doughnut',
+                        data: {
+                            labels: statusPayload.labels,
+                            datasets: [{
+                                data: statusPayload.counts,
+                                backgroundColor: ['#64748B', '#0284C7', '#10B981', '#F59E0B'],
+                                borderWidth: 2,
+                                borderColor: '#FFFFFF',
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '62%',
+                            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+                        },
+                    });
+                }
             }
         });
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CarrierController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DelayThresholdController;
 use App\Http\Controllers\Admin\EmissionFactorController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\UserController;
@@ -94,6 +95,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/transport-legs/{leg}', [TransportLegController::class, 'update'])->name('transport-legs.update');
     Route::post('/shipments/{shipment}/events', [TrackingEventController::class, 'store'])->name('tracking-events.store');
     Route::post('/shipments/{shipment}/exceptions', [DeliveryExceptionController::class, 'store'])->name('exceptions.store');
+    Route::post('/delivery-exceptions/{exception}/investigate', [DeliveryExceptionController::class, 'investigate'])->name('exceptions.investigate');
     Route::post('/delivery-exceptions/{exception}/resolve', [DeliveryExceptionController::class, 'resolve'])->name('exceptions.resolve');
     Route::post('/shipments/{shipment}/confirm-delivery', [DeliveryConfirmationController::class, 'confirm'])->name('delivery.confirm');
 
@@ -113,6 +115,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('carriers', CarrierController::class);
         Route::resource('locations', LocationController::class);
         Route::resource('emission-factors', EmissionFactorController::class)->only(['index', 'edit', 'update']);
+        Route::get('/delay-thresholds', [DelayThresholdController::class, 'edit'])->name('delay-thresholds.edit');
+        Route::put('/delay-thresholds', [DelayThresholdController::class, 'update'])->name('delay-thresholds.update');
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
 

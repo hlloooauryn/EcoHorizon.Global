@@ -28,6 +28,9 @@
                     <a href="{{ route('admin.locations.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
                         {{ __('Locations') }} ({{ number_format($stats['total_locations']) }})
                     </a>
+                    <a href="{{ route('admin.delay-thresholds.edit') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
+                        {{ __('Delay Thresholds') }}
+                    </a>
                     <a href="{{ route('admin.audit-logs.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-sky-50 text-[#0284C7] shadow-sm transition-all">
                         {{ __('Audit Trail Logs') }}
                     </a>

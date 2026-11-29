@@ -106,6 +106,11 @@
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span>{{ __('Emission Factors') }}</span>
                 </a>
+                <a href="{{ route('admin.delay-thresholds.edit') }}"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('admin.delay-thresholds.*') ? $navActiveClass : 'text-white/85 hover:bg-white/15 hover:text-white' }}">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>{{ __('Delay Thresholds') }}</span>
+                </a>
                 <a href="{{ route('admin.audit-logs.index') }}"
                    class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs transition-colors {{ request()->routeIs('admin.audit-logs.*') ? $navActiveClass : 'text-white/85 hover:bg-white/15 hover:text-white' }}">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -193,7 +198,8 @@
         <!-- Unified Topbar -->
         <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-2xs">
             <div class="flex items-center gap-3 min-w-0 flex-1">
-                <h1 class="text-base sm:text-lg xl:text-xl font-extrabold text-slate-900 tracking-tight truncate" title="{!! isset($header) ? __(trim((string) $header)) : __('Dashboard') !!}">{!! isset($header) ? __(trim((string) $header)) : __('Dashboard') !!}</h1>
+                @php $resolvedHeader = isset($header) ? __(trim(strip_tags((string) $header))) : __('Dashboard'); @endphp
+                <h1 class="text-base sm:text-lg xl:text-xl font-extrabold text-slate-900 tracking-tight truncate" title="{{ $resolvedHeader }}">{{ $resolvedHeader }}</h1>
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -209,8 +215,8 @@
 
                 <!-- Role-Scoped Tracking Search -->
                 <form action="{{ route('tracking.index') }}" method="GET" class="relative flex items-center shrink-0">
-                    <input type="text" name="tracking_number" placeholder="{{ __('Search tracking #...') }}"
-                           class="w-28 sm:w-36 lg:w-44 xl:w-56 pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-sky focus:border-brand-sky text-slate-800 transition-all">
+                    <input type="text" name="tracking_number" placeholder="{{ __('Search tracking #, item, or HS code...') }}"
+                           class="w-32 sm:w-44 lg:w-52 xl:w-64 pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-sky focus:border-brand-sky text-slate-800 transition-all">
                     <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </form>
 

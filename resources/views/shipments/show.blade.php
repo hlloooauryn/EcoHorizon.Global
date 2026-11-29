@@ -97,6 +97,13 @@
                         @endif
                     </div>
 
+                    @if($delayReason = $shipment->delayReasonSummary(auth()->user()->isCustomer()))
+                        <div class="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                            <span class="font-bold uppercase tracking-wider text-[10px] mr-1">{{ __('Delay Reason:') }}</span>
+                            <span>{{ $delayReason }}</span>
+                        </div>
+                    @endif
+
                     <p class="text-xs sm:text-sm text-slate-500">
                         <span class="font-bold text-slate-700">{{ $shipment->originLocation->name }}</span> ({{ $shipment->originLocation->country }})
                         <span class="text-brand-sky font-bold mx-1.5">&rarr;</span>
@@ -137,9 +144,14 @@
                 <div>
                     <span class="text-[10px] uppercase font-bold text-slate-400">{{ __('Cargo Payload') }}</span>
                     <div class="font-bold text-slate-900 text-sm mt-0.5">
-                        {{ number_format($shipment->cargo_weight_tonnes, 2) }} {{ __('tonnes') }}
+                        {{ $shipment->formattedWeightSummary() }}
                     </div>
-                    <span class="text-[11px] text-slate-500">{{ $shipment->package_count }}x {{ $shipment->package_type }}</span>
+                    <span class="text-[11px] text-slate-500">
+                        {{ $shipment->package_count }}x {{ $shipment->package_type }}
+                        @if($shipment->cargo_volume_cbm !== null)
+                            &bull; {{ number_format((float) $shipment->cargo_volume_cbm, 2) }} m³ (CBM)
+                        @endif
+                    </span>
                 </div>
 
                 <div>
@@ -275,35 +287,7 @@
                 </div>
 
                 <div class="p-5 flex-1 max-h-[500px] overflow-y-auto">
-                    @if($shipment->trackingEvents->isEmpty())
-                        <div class="p-8 text-center text-xs text-slate-400">{{ __('No events logged yet.') }}</div>
-                    @else
-                        <div class="relative border-l-2 border-slate-200 ml-2.5 space-y-5">
-                            @foreach($shipment->trackingEvents as $event)
-                                @php
-                                    $isCompletion = in_array($event->event_type, ['DELIVERED', 'DELIVERY_CONFIRMATION', 'HANDOVER']) || ($shipment->isDelivered() && $loop->last);
-                                @endphp
-                                <div class="relative pl-5">
-                                    <div class="absolute -left-[9px] top-1 w-4 h-4 rounded-full border-2 border-white
-                                        {{ $isCompletion ? 'bg-emerald-500 ring-4 ring-emerald-100' : ($loop->last ? 'bg-[#0284C7] ring-4 ring-sky-100' : 'bg-slate-400') }}"></div>
-
-                                    <div class="flex flex-wrap items-center justify-between gap-1 mb-0.5">
-                                        <span class="text-xs font-bold {{ $isCompletion ? 'text-emerald-700' : 'text-slate-900' }}">
-                                            {{ __(str_replace('_', ' ', $event->event_type)) }}
-                                        </span>
-                                        <span class="text-[10px] font-mono text-slate-400">{{ $event->event_time->format('M d, Y H:i') }} UTC</span>
-                                    </div>
-                                    <div class="text-[11px] font-semibold text-slate-600">{{ $event->location_name }}</div>
-                                    <p class="text-xs text-slate-600 leading-relaxed mt-0.5">{{ __($event->description) }}</p>
-                                    @if($event->proof_notes)
-                                        <div class="mt-1 text-[11px] font-mono text-slate-700 bg-slate-50 p-2 rounded border border-slate-200">
-                                            {{ __('Evidence:') }} {{ $event->proof_notes }}
-                                        </div>
-                                    @endif
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
+                    <x-tracking-timeline :events="$shipment->trackingEvents" :shipment="$shipment" />
                 </div>
             </div>
 
@@ -411,6 +395,17 @@
                                     {{ $leg->originLocation->name }} <span class="text-slate-400 mx-1">&rarr;</span> {{ $leg->destinationLocation->name }}
                                 </div>
 
+                                @if($leg->planned_departure || $leg->estimated_arrival)
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-slate-500">
+                                        @if($leg->planned_departure)
+                                            <span>{{ __('Planned Dep:') }} <strong class="text-slate-700">{{ $leg->planned_departure->copy()->setTimezone('UTC')->format('M d, H:i') }} UTC</strong></span>
+                                        @endif
+                                        @if($leg->estimated_arrival)
+                                            <span>{{ __('Est. Arrival:') }} <strong class="text-slate-700">{{ $leg->estimated_arrival->copy()->setTimezone('UTC')->format('M d, H:i') }} UTC</strong></span>
+                                        @endif
+                                    </div>
+                                @endif
+
                                 <div class="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                                     <span class="font-mono">{{ number_format($leg->distance_km) }} km @if($leg->transport_reference) &bull; {{ $leg->transport_reference }} @endif</span>
                                     @if(auth()->user()->canManageShipments() && $leg->status !== 'COMPLETED' && !$shipment->isDelivered())
@@ -460,53 +455,35 @@
                 <!-- 1-Click Checkpoint & Customs Actions -->
                 <x-transit-checkpoint-actions :shipment="$shipment" />
 
-                <!-- Single Authoritative Resolve Exception Form (No duplicate modal!) -->
+                <!-- Single Authoritative Resolve Exception Form (Sequential: OPEN -> INVESTIGATING -> RESOLVED) -->
                 @if(auth()->user()->canManageShipments() && $shipment->activeExceptions->count() > 0)
                     @foreach($shipment->activeExceptions as $activeExc)
-                        <div id="resolvePanel-{{ $activeExc->id }}" class="bg-gradient-to-br from-emerald-50/90 via-teal-50/40 to-white p-5 rounded-2xl border-2 border-emerald-400 shadow-sm space-y-4">
-                            <div class="flex items-center justify-between">
-                                <h3 class="text-xs font-extrabold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    {{ __('Resolve Operational Exception') }} #{{ $activeExc->id }}
-                                </h3>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase {{ $activeExc->severity === 'critical' ? 'bg-red-100 text-red-700 border border-red-200' : 'bg-amber-100 text-amber-800 border border-amber-200' }}">
-                                    {{ __(ucfirst($activeExc->severity)) }}
-                                </span>
-                            </div>
-
-                            <div class="p-3 bg-white/80 rounded-xl border border-emerald-200/60 text-xs">
-                                <div class="font-bold text-slate-800">{{ __($activeExc->humanCategoryLabel()) }}</div>
-                                <p class="text-slate-600 mt-0.5 text-[11px] leading-relaxed">{{ $activeExc->description }}</p>
-                            </div>
-
-                            <form action="{{ route('exceptions.resolve', $activeExc->id) }}" method="POST" class="space-y-3">
-                                @csrf
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-700 mb-1">
-                                        {{ __('Resolution Outcome & Notes') }} *
-                                    </label>
-                                    <textarea name="resolution_notes" required rows="2" class="w-full py-1.5 px-2.5 text-xs rounded-lg border border-emerald-300 bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" placeholder="{{ __('e.g. Customs clearance completed or reroute confirmed...') }}"></textarea>
-                                </div>
-
-                                <div>
-                                    <label class="block text-[10px] font-bold uppercase text-slate-700 mb-1">
-                                        {{ __('Resume Shipment Status To') }} *
-                                    </label>
-                                    <select name="resume_status" required class="w-full py-2 px-2.5 text-xs rounded-lg border border-emerald-300 bg-white font-medium">
-                                        <option value="IN_TRANSIT" selected>IN_TRANSIT ({{ __('Resume En Route') }})</option>
-                                        <option value="CUSTOMS_CLEARANCE">CUSTOMS_CLEARANCE ({{ __('Continue Clearance') }})</option>
-                                        <option value="AWAITING_CUSTOMER_PICKUP">AWAITING_CUSTOMER_PICKUP ({{ __('Ready for Collection') }})</option>
-                                        <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY ({{ __('Out for Final Mile') }})</option>
-                                    </select>
-                                </div>
-
-                                <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                    <span>{{ __('Confirm Resolution & Resume Operations') }}</span>
-                                </button>
-                            </form>
-                        </div>
+                        <x-exception-resolution-card :exception="$activeExc" />
                     @endforeach
+                @endif
+
+                @php $resolvedExceptions = $shipment->deliveryExceptions->where('is_resolved', true); @endphp
+                @if($resolvedExceptions->isNotEmpty())
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2.5">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">{{ __('Resolved Exception History') }}</h3>
+                        @foreach($resolvedExceptions as $recExc)
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-slate-800">#{{ $recExc->id }} &bull; {{ __($recExc->humanCategoryLabel()) }}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold font-mono">RESOLVED</span>
+                                </div>
+                                <div class="text-[11px] text-slate-600">{{ $recExc->resolution_notes ?? $recExc->description }}</div>
+                                <div class="text-[10px] font-mono text-slate-500 flex flex-wrap gap-3 pt-1">
+                                    @if($recExc->detected_at)
+                                        <span>{{ __('Detected:') }} {{ $recExc->detected_at->copy()->setTimezone('UTC')->format('Y-m-d H:i') }} UTC</span>
+                                    @endif
+                                    @if($recExc->resolved_at)
+                                        <span class="text-emerald-700">{{ __('Resolved:') }} {{ $recExc->resolved_at->copy()->setTimezone('UTC')->format('Y-m-d H:i') }} UTC</span>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
                 @endif
 
                 <!-- Final Delivery Confirmation -->
@@ -559,6 +536,7 @@
                                     <option value="HANDOVER">HANDOVER ({{ __('Terminal / Warehouse Handover') }})</option>
                                 </select>
                                 <select name="new_status" required class="w-full py-2 px-3 text-xs rounded-xl border border-slate-300 bg-white">
+                                    <option value="BOOKED">BOOKED ({{ __('Booked') }})</option>
                                     <option value="PICKED_UP">PICKED_UP ({{ __('Picked Up') }})</option>
                                     <option value="IN_TRANSIT">IN_TRANSIT ({{ __('In Transit') }})</option>
                                     <option value="ARRIVED_AT_TRANSIT_HUB">ARRIVED_AT_TRANSIT_HUB ({{ __('At Transit Hub') }})</option>
@@ -570,6 +548,10 @@
                                 <div class="grid grid-cols-2 gap-2">
                                     <input type="datetime-local" name="event_time" required value="{{ now()->format('Y-m-d\TH:i') }}" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300">
                                     <input type="text" name="location_name" required value="{{ $shipment->originLocation->name }}" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="number" step="any" name="latitude" value="{{ $shipment->originLocation?->latitude }}" placeholder="{{ __('Latitude (e.g. -6.1025)') }}" class="w-full py-1.5 px-2 text-xs font-mono rounded-lg border border-slate-300">
+                                    <input type="number" step="any" name="longitude" value="{{ $shipment->originLocation?->longitude }}" placeholder="{{ __('Longitude (e.g. 106.8833)') }}" class="w-full py-1.5 px-2 text-xs font-mono rounded-lg border border-slate-300">
                                 </div>
                                 <textarea name="description" required rows="2" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300" placeholder="{{ __('Event description...') }}"></textarea>
                                 <button type="submit" class="cursor-pointer w-full py-2 rounded-xl text-xs font-bold text-white bg-brand-sky hover:bg-sky-700">{{ __('Log Tracking Milestone') }}</button>
@@ -585,6 +567,7 @@
                                         <option value="CUSTOMS_HOLD">{{ __('Customs Hold') }}</option>
                                         <option value="DOCUMENTATION_ISSUE">{{ __('Documentation Issue') }}</option>
                                         <option value="DAMAGED">{{ __('Damaged Cargo') }}</option>
+                                        <option value="MISROUTED">{{ __('Corridor Diversion / Reroute') }}</option>
                                         <option value="OPERATIONAL_ISSUE">{{ __('Other Operational Issue') }}</option>
                                     </select>
                                     <select name="severity" required class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white">
@@ -614,6 +597,7 @@
                 elementId: 'shipmentCockpitMap',
                 mode: 'single',
                 data: @json($mapRoute),
+                trackingPoints: @json($trackingPoints ?? []),
                 mapConfig: @json($mapConfig),
                 isShipmentDelayed: @json($shipment->isDelayed() || $shipment->hasCriticalException()),
                 isShipmentDelivered: @json($shipment->isDelivered()),

@@ -20,7 +20,7 @@
             </button>
             <button type="button" id="{{ $prefix }}_btnVector" data-tile-btn="vector"
                     class="cursor-pointer px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-medium text-[11px]">
-                {{ __('Vector') }}
+                {{ __('OpenStreetMap') }}
             </button>
         </div>
     @endif

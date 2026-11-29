@@ -9,9 +9,16 @@ use App\Models\Shipment;
 use App\Models\TrackingEvent;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ExceptionService
 {
+    protected const ALLOWED_STATUS_TRANSITIONS = [
+        DeliveryException::STATUS_OPEN => [DeliveryException::STATUS_INVESTIGATING],
+        DeliveryException::STATUS_INVESTIGATING => [DeliveryException::STATUS_RESOLVED],
+        DeliveryException::STATUS_RESOLVED => [],
+    ];
+
     /**
      * Log a new operational delivery exception consistently across Web and API flows.
      */
@@ -110,12 +117,28 @@ class ExceptionService
     /**
      * Resolve an existing exception and optionally resume shipment operational status.
      */
+    /**
+     * Resolve an exception (requires INVESTIGATING status first) and resume shipment state.
+     */
     public function resolveException(
         DeliveryException $exception,
         ?string $notes = null,
         ?User $actor = null,
         ?string $resumeStatus = null
     ): DeliveryException {
+        $currentStatus = strtoupper((string) ($exception->status ?: DeliveryException::STATUS_OPEN));
+        if ($exception->is_resolved || $currentStatus === DeliveryException::STATUS_RESOLVED) {
+            throw ValidationException::withMessages([
+                'status' => __('This delivery exception is already resolved.'),
+            ]);
+        }
+
+        if ($currentStatus !== DeliveryException::STATUS_INVESTIGATING) {
+            throw ValidationException::withMessages([
+                'status' => __('Exception must pass through INVESTIGATING before it can be resolved.'),
+            ]);
+        }
+
         return DB::transaction(function () use ($exception, $notes, $actor, $resumeStatus) {
             $resolvedNotes = $notes ?? $exception->resolution_notes ?? __('Issue resolved by operations team.');
 
@@ -178,21 +201,37 @@ class ExceptionService
     }
 
     /**
-     * Update exception status (OPEN -> INVESTIGATING -> RESOLVED).
+     * Update exception status sequentially (OPEN -> INVESTIGATING -> RESOLVED).
      */
     public function updateStatus(DeliveryException $exception, string $status, ?User $actor = null): DeliveryException
     {
-        $status = strtoupper(trim($status));
-        if ($status === DeliveryException::STATUS_RESOLVED) {
+        $target = strtoupper(trim($status));
+        $current = strtoupper((string) ($exception->status ?: DeliveryException::STATUS_OPEN));
+
+        if ($exception->is_resolved && $current !== DeliveryException::STATUS_RESOLVED) {
+            $current = DeliveryException::STATUS_RESOLVED;
+        }
+
+        if ($target === $current) {
+            return $exception;
+        }
+
+        $allowed = self::ALLOWED_STATUS_TRANSITIONS[$current] ?? [];
+        if (!in_array($target, $allowed, true)) {
+            throw ValidationException::withMessages([
+                'status' => __('Invalid exception status transition from :from to :to. Sequential flow OPEN -> INVESTIGATING -> RESOLVED is required.', [
+                    'from' => $current,
+                    'to' => $target,
+                ]),
+            ]);
+        }
+
+        if ($target === DeliveryException::STATUS_RESOLVED) {
             return $this->resolveException($exception, null, $actor);
         }
 
-        if (!in_array($status, [DeliveryException::STATUS_OPEN, DeliveryException::STATUS_INVESTIGATING], true)) {
-            $status = DeliveryException::STATUS_INVESTIGATING;
-        }
-
         $exception->update([
-            'status' => $status,
+            'status' => $target,
             'is_resolved' => false,
         ]);
 
@@ -202,7 +241,11 @@ class ExceptionService
                 'action' => 'UPDATE_EXCEPTION_STATUS',
                 'auditable_type' => DeliveryException::class,
                 'auditable_id' => $exception->id,
-                'description' => "Updated exception #{$exception->id} status to {$status}",
+                'old_values' => ['status' => $current],
+                'new_values' => ['status' => $target],
+                'ip_address' => request()?->ip(),
+                'user_agent' => request()?->userAgent(),
+                'description' => "Updated exception #{$exception->id} status from {$current} to {$target}",
                 'created_at' => now(),
             ]);
         }

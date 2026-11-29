@@ -208,12 +208,17 @@ class ShipmentApiController extends Controller
             'description' => ['required', 'string'],
             'receiver_name' => ['nullable', 'string'],
             'proof_notes' => ['nullable', 'string'],
+            'transport_leg_id' => [
+                'nullable',
+                Rule::exists('transport_legs', 'id')->where(fn ($q) => $q->where('shipment_id', $shipment->id)),
+            ],
         ]);
 
         $updated = ShipmentLifecycleService::transition(
             $shipment,
             $validated['new_status'],
             [
+                'transport_leg_id' => $validated['transport_leg_id'] ?? null,
                 'event_type' => $validated['event_type'],
                 'event_time' => now(),
                 'location_name' => $validated['location_name'],
@@ -383,7 +388,10 @@ class ShipmentApiController extends Controller
             'latitude' => ['nullable', 'numeric'],
             'longitude' => ['nullable', 'numeric'],
             'description' => ['required', 'string'],
-            'transport_leg_id' => ['nullable', 'exists:transport_legs,id'],
+            'transport_leg_id' => [
+                'nullable',
+                Rule::exists('transport_legs', 'id')->where(fn ($q) => $q->where('shipment_id', $shipment->id)),
+            ],
         ]);
 
         $event = (new \App\Services\TrackingService())->addTrackingEvent($shipment, $validated, $request->user());
@@ -449,12 +457,12 @@ class ShipmentApiController extends Controller
 
     public function patchException(Request $request, int $id): JsonResponse
     {
-        $exception = DeliveryException::find($id);
+        $exception = DeliveryException::with('shipment')->find($id);
         if (!$exception) {
             return response()->json(['success' => false, 'message' => 'Exception not found.'], 404);
         }
 
-        if (!$request->user()->canManageShipments()) {
+        if (!$exception->shipment || !Gate::forUser($request->user())->allows('manageExceptions', $exception->shipment)) {
             return response()->json(['success' => false, 'message' => 'Unauthorized to update exceptions.'], 403);
         }
 

@@ -21,14 +21,7 @@ class DashboardController extends Controller
         $totalShipments = Shipment::count();
         $inTransit = Shipment::whereIn('current_status', ['IN_TRANSIT', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'CUSTOMS_CLEARANCE'])->count();
         $delivered = Shipment::where('current_status', 'DELIVERED')->count();
-        $delayed = Shipment::where(function ($q) {
-            $q->where('current_status', 'DELAYED')
-              ->orWhere(function ($sub) {
-                  $sub->whereIn('current_status', ['IN_TRANSIT', 'PICKED_UP'])
-                      ->whereNotNull('eta')
-                      ->where('eta', '<', now());
-              });
-        })->count();
+        $delayed = Shipment::whereDelayed()->count();
         $openExceptions = DeliveryException::where('is_resolved', false)->count();
 
         $onTimeCount = max(0, $totalShipments - $delayed);

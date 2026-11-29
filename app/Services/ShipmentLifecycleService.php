@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\Notification;
 use App\Models\Shipment;
 use App\Models\TrackingEvent;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 class ShipmentLifecycleService
@@ -15,9 +17,9 @@ class ShipmentLifecycleService
      * and resumed back to IN_TRANSIT, CUSTOMS_CLEARANCE, etc.
      */
     protected static array $allowedTransitions = [
-        'CREATED' => ['BOOKED', 'PICKED_UP', 'IN_TRANSIT', 'CANCELLED'],
-        'BOOKED' => ['PICKED_UP', 'IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'CUSTOMS_CLEARANCE', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
-        'PICKED_UP' => ['IN_TRANSIT', 'ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'CREATED' => ['BOOKED', 'CANCELLED'],
+        'BOOKED' => ['PICKED_UP', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
+        'PICKED_UP' => ['IN_TRANSIT', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
         'IN_TRANSIT' => ['ARRIVED_AT_TRANSIT_HUB', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
         'ARRIVED_AT_TRANSIT_HUB' => ['IN_TRANSIT', 'ARRIVED_AT_DESTINATION_TERMINAL', 'CUSTOMS_CLEARANCE', 'OUT_FOR_DELIVERY', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
         'CUSTOMS_CLEARANCE' => ['IN_TRANSIT', 'ARRIVED_AT_DESTINATION_TERMINAL', 'AWAITING_CUSTOMER_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'DELAYED', 'DELIVERY_EXCEPTION', 'CANCELLED'],
@@ -82,6 +84,23 @@ class ShipmentLifecycleService
             }
         }
 
+        // Business Rule: Chronological event timeline guard (cannot backdate earlier than latest logged event)
+        $eventTime = isset($eventData['event_time'])
+            ? Carbon::parse($eventData['event_time'])
+            : now();
+
+        if (empty($eventData['skip_tracking_event'])) {
+            $latestEvent = $shipment->trackingEvents()->reorder('event_time', 'desc')->orderBy('id', 'desc')->first();
+            if ($latestEvent && $latestEvent->event_time && $eventTime->lt($latestEvent->event_time)) {
+                throw ValidationException::withMessages([
+                    'event_time' => __('Tracking event timestamp (:given) cannot be earlier than the latest recorded event (:latest UTC).', [
+                        'given' => $eventTime->copy()->setTimezone('UTC')->format('Y-m-d H:i'),
+                        'latest' => $latestEvent->event_time->copy()->setTimezone('UTC')->format('Y-m-d H:i'),
+                    ]),
+                ]);
+            }
+        }
+
         $oldStatus = $shipment->current_status;
         $shipment->current_status = $newStatus;
 
@@ -98,21 +117,39 @@ class ShipmentLifecycleService
 
         $shipment->save();
 
-        // Create Tracking Event
-        $event = TrackingEvent::create([
-            'shipment_id' => $shipment->id,
-            'transport_leg_id' => $eventData['transport_leg_id'] ?? null,
-            'event_type' => $eventData['event_type'] ?? $newStatus,
-            'status_after_event' => $newStatus,
-            'event_time' => $eventData['event_time'] ?? now(),
-            'location_name' => $eventData['location_name'] ?? ($shipment->destinationLocation->name ?? 'Hub/Facility'),
-            'latitude' => $eventData['latitude'] ?? null,
-            'longitude' => $eventData['longitude'] ?? null,
-            'description' => $eventData['description'] ?? "Shipment status updated to {$newStatus}.",
-            'recorded_by_user_id' => auth()->id(),
-            'is_customer_visible' => $eventData['is_customer_visible'] ?? true,
-            'proof_notes' => $eventData['proof_notes'] ?? null,
-        ]);
+        $isCustomerVisible = (bool) ($eventData['is_customer_visible'] ?? true);
+        $event = null;
+
+        if (empty($eventData['skip_tracking_event'])) {
+            $event = TrackingEvent::create([
+                'shipment_id' => $shipment->id,
+                'transport_leg_id' => $eventData['transport_leg_id'] ?? null,
+                'event_type' => $eventData['event_type'] ?? $newStatus,
+                'status_after_event' => $newStatus,
+                'event_time' => $eventTime,
+                'location_name' => $eventData['location_name'] ?? ($shipment->destinationLocation->name ?? 'Hub/Facility'),
+                'latitude' => $eventData['latitude'] ?? null,
+                'longitude' => $eventData['longitude'] ?? null,
+                'description' => $eventData['description'] ?? "Shipment status updated to {$newStatus}.",
+                'recorded_by_user_id' => auth()->id(),
+                'is_customer_visible' => $isCustomerVisible,
+                'proof_notes' => $eventData['proof_notes'] ?? null,
+            ]);
+        }
+
+        if ($shipment->customer_user_id && $isCustomerVisible && empty($eventData['skip_notification']) && $oldStatus !== $newStatus) {
+            Notification::create([
+                'user_id' => $shipment->customer_user_id,
+                'shipment_id' => $shipment->id,
+                'type' => 'STATUS_UPDATE',
+                'title' => __('Status Update: :number', ['number' => $shipment->tracking_number]),
+                'message' => __('Shipment status moved from :from to :to at :location.', [
+                    'from' => $oldStatus,
+                    'to' => $newStatus,
+                    'location' => $event?->location_name ?? ($eventData['location_name'] ?? ($shipment->destinationLocation->name ?? 'Operations Hub')),
+                ]),
+            ]);
+        }
 
         // Create Audit Log
         AuditLog::log(
@@ -120,7 +157,7 @@ class ShipmentLifecycleService
             $shipment,
             "Shipment {$shipment->tracking_number} changed from {$oldStatus} to {$newStatus}.",
             ['status' => $oldStatus],
-            ['status' => $newStatus, 'tracking_event_id' => $event->id]
+            array_filter(['status' => $newStatus, 'tracking_event_id' => $event?->id], fn ($v) => $v !== null)
         );
 
         return $shipment;

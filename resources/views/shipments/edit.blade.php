@@ -14,7 +14,32 @@
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ __('Modify Shipment Parameters') }}</h1>
         </div>
 
-        <form action="{{ route('shipments.update', $shipment->id) }}" method="POST" class="space-y-6">
+        @php
+            $initialEditWeightKg = old(
+                'cargo_weight_kg',
+                rtrim(rtrim(number_format((float) $shipment->cargo_weight_tonnes * 1000, 1, '.', ''), '0'), '.')
+            );
+            $initialEditVolumeCbm = old(
+                'cargo_volume_cbm',
+                $shipment->cargo_volume_cbm !== null
+                    ? rtrim(rtrim(number_format((float) $shipment->cargo_volume_cbm, 3, '.', ''), '0'), '.')
+                    : ''
+            );
+            $initialEditItems = old(
+                'items',
+                $shipment->items->map(fn ($item) => [
+                    'item_description' => $item->item_description,
+                    'quantity' => $item->quantity,
+                    'weight_kg' => rtrim(rtrim(number_format((float) $item->weight_kg, 2, '.', ''), '0'), '.'),
+                    'hs_code' => $item->hs_code,
+                ])->values()->all()
+            );
+            $selectedEditHandlingTags = old('handling_tags', $parsedHandling['tags'] ?? []);
+            $initialEditNotes = old('special_instructions', $parsedHandling['notes'] ?? '');
+        @endphp
+
+        <form action="{{ route('shipments.update', $shipment->id) }}" method="POST"
+              x-data="shipmentEditForm()" @submit="prepareBeforeSubmit()" class="space-y-6">
             @csrf
             @method('PUT')
 
@@ -31,19 +56,29 @@
                                    class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-sky">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-emerald-800 mb-1">{{ __('Weight in Tonnes (t)') }} *</label>
-                            <input type="number" step="0.001" name="cargo_weight_tonnes" required value="{{ old('cargo_weight_tonnes', $shipment->cargo_weight_tonnes) }}"
-                                   class="w-full px-3 py-2 text-xs rounded-xl border border-emerald-300 font-bold text-emerald-900 bg-emerald-50/20">
+                            <label for="edit_cargo_weight_kg" class="block text-xs font-bold text-emerald-800 mb-1">{{ __('Weight in Kilograms (kg)') }} *</label>
+                            <input type="text" inputmode="decimal" id="edit_cargo_weight_kg" name="cargo_weight_kg" required
+                                   x-model="weightKg"
+                                   @input="onMainWeightInput()"
+                                   @blur="weightKg = normalizeDecimalInput(weightKg)"
+                                   placeholder="e.g. 1500 or 34.5"
+                                   class="w-full px-3 py-2 text-xs rounded-xl border border-emerald-300 font-bold font-mono text-emerald-900 bg-emerald-50/20 focus:outline-none focus:ring-2 focus:ring-brand-emerald">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
                         <div>
                             <label class="block text-xs font-medium text-slate-700 mb-1">{{ __('Package Count & Type') }} *</label>
                             <div class="flex gap-2">
-                                <input type="number" name="package_count" required value="{{ old('package_count', $shipment->package_count) }}" class="w-20 px-3 py-2 text-xs rounded-xl border border-slate-300">
+                                <input type="number" name="package_count" min="1" required value="{{ old('package_count', $shipment->package_count) }}" class="w-20 px-3 py-2 text-xs rounded-xl border border-slate-300">
                                 <input type="text" name="package_type" required value="{{ old('package_type', $shipment->package_type) }}" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300">
                             </div>
+                        </div>
+                        <div>
+                            <label for="edit_cargo_volume_cbm" class="block text-xs font-medium text-slate-700 mb-1">{{ __('Volume (CBM)') }}</label>
+                            <input type="text" inputmode="decimal" id="edit_cargo_volume_cbm" name="cargo_volume_cbm" value="{{ $initialEditVolumeCbm }}"
+                                   placeholder="e.g. 32.00"
+                                   class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-sky">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-700 mb-1">{{ __('Target Estimated Arrival (ETA) (UTC)') }}</label>
@@ -86,21 +121,50 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">{{ __('Handling Notes / Special Instructions') }}</label>
-                    <textarea name="special_instructions" rows="2" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">{{ old('special_instructions', $shipment->special_instructions) }}</textarea>
+                <!-- Handling Precautions & Clean Instructions -->
+                <div class="pt-4 border-t border-slate-100 space-y-4">
+                    <x-handling-tags-input :selected="$selectedEditHandlingTags" />
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">{{ __('Handling Notes / Special Instructions') }}</label>
+                        <textarea name="special_instructions" rows="2" placeholder="{{ __('e.g. Maintain temperature 18C - 24C.') }}"
+                                  class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">{{ $initialEditNotes }}</textarea>
+                    </div>
                 </div>
+
+                <!-- Editable Sub-Items Manifest -->
+                <input type="hidden" name="items_submitted" value="1">
+                <x-cargo-manifest-editor />
             </div>
 
             <div class="flex items-center justify-end gap-3">
                 <a href="{{ route('shipments.show', $shipment->id) }}" class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">
                     {{ __('Cancel') }}
                 </a>
-                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-sky text-white hover:bg-sky-700 shadow-sm">
+                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-sky text-white hover:bg-sky-700 shadow-sm cursor-pointer">
                     {{ __('Save Changes & Recalculate') }}
                 </button>
             </div>
         </form>
 
     </div>
+
+    <script>
+        function shipmentEditForm() {
+            const initialWeightKg = @json($initialEditWeightKg);
+            const initialManifestItems = @json($initialEditItems);
+
+            const component = {
+                prepareBeforeSubmit() {
+                    this.normalizeBeforeSubmit();
+                    const volumeEl = document.getElementById('edit_cargo_volume_cbm');
+                    if (volumeEl) {
+                        volumeEl.value = this.normalizeDecimalInput(volumeEl.value);
+                    }
+                },
+            };
+
+            return window.EcoHorizonCargoForm.attachManifestState(component, initialManifestItems, initialWeightKg);
+        }
+    </script>
 </x-app-layout>

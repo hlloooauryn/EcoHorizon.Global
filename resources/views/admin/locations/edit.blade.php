@@ -49,16 +49,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">{{ __('Latitude') }} *</label>
-                    <input type="number" step="0.00001" name="latitude" required value="{{ old('latitude', $location->latitude) }}" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-mono">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">{{ __('Longitude') }} *</label>
-                    <input type="number" step="0.00001" name="longitude" required value="{{ old('longitude', $location->longitude) }}" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 font-mono">
-                </div>
-            </div>
+            <x-location-coordinate-picker :latitude="old('latitude', $location->latitude)" :longitude="old('longitude', $location->longitude)" />
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase mb-1">{{ __('Street Address') }} *</label>

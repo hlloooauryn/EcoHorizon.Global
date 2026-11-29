@@ -16,7 +16,14 @@ class UserController extends Controller
         $query = User::query();
 
         if ($request->filled('role')) {
-            $query->where('role', $request->role);
+            $role = (string) $request->role;
+            if ($role === 'operator') {
+                $query->whereIn('role', ['operator', 'staff']);
+            } elseif ($role === 'customer') {
+                $query->whereIn('role', ['customer', 'user']);
+            } else {
+                $query->where('role', $role);
+            }
         }
 
         if ($request->filled('status')) {
@@ -64,7 +71,7 @@ class UserController extends Controller
             'status' => $validated['status'],
         ]);
 
-        AuditLog::log('CREATE', $user, "Created user {$user->email} with role {$user->role}.");
+        AuditLog::log('CREATE', $user, "Created user {$user->email} with role {$user->role}.", null, $user->toArray());
 
         return redirect()->route('admin.users.index')->with('success', __('User :email created successfully.', ['email' => $user->email]));
     }

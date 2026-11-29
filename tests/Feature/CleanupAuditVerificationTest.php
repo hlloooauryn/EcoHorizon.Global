@@ -216,6 +216,12 @@ class CleanupAuditVerificationTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Adverse Weather Disruption');
 
+        // Sequential workflow requires starting investigation (OPEN -> INVESTIGATING) before resolving
+        $this->actingAs($operator)->post(route('exceptions.investigate', $exception->id))
+            ->assertRedirect();
+        $exception->refresh();
+        $this->assertEquals(DeliveryException::STATUS_INVESTIGATING, $exception->status);
+
         // Resolving via Web updates both status and is_resolved
         $this->actingAs($operator)->post(route('exceptions.resolve', $exception->id), [
             'resolution_notes' => 'Storm cell cleared, corridor reopened.',
@@ -398,7 +404,7 @@ class CleanupAuditVerificationTest extends TestCase
         ]);
         $mapConfig = \App\Services\MapTelemetryService::frontendMapConfig();
         $this->assertStringNotContainsString('cartocdn.com', $mapConfig['tiles']['vector']);
-        $this->assertStringContainsString('arcgisonline.com', $mapConfig['tiles']['vector']);
+        $this->assertStringContainsString('tile.openstreetmap.org', $mapConfig['tiles']['vector']);
 
         $this->artisan('ecohorizon:ensure-admin', [
             '--name' => 'Deploy Root Admin',

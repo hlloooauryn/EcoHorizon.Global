@@ -143,6 +143,17 @@ function createDestinationDiamondIcon(tone) {
     });
 }
 
+function createEventHistoryMarkerIcon(isException = false) {
+    const color = isException ? '#D97706' : '#0284C7';
+    return L.divIcon({
+        className: 'ehg-glow-marker',
+        html: `<div style="width:11px;height:11px;margin-left:-5.5px;margin-top:-5.5px;border-radius:9999px;background:${color};border:2px solid #FFFFFF;box-shadow:0 1px 4px rgba(15,23,42,0.5);"></div>`,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+        popupAnchor: [0, -8],
+    });
+}
+
 function buildExceptionBlockHtml(exceptions, i18n) {
     if (!Array.isArray(exceptions) || exceptions.length === 0) return '';
 
@@ -236,6 +247,7 @@ export function initEcoHorizonMap({
     elementId,
     mode = 'fleet',
     data = [],
+    trackingPoints = [],
     mapConfig = {},
     defaultFilter = 'all',
     detailUrlTemplate = null,
@@ -525,6 +537,29 @@ export function initEcoHorizonMap({
                     .bindPopup(`<b>${esc(leg.destination.name)}</b><br><span style="font-weight:700;color:${shipmentTone.color};">◆ ${esc(i18n.destination)}</span>${isShipmentDelivered ? `<br><span style="color:#10B981;font-weight:700;">${esc(i18n.delivered)}</span>` : ''}${exHtml}`)
                     .addTo(featureLayer);
             }
+        });
+
+        const points = Array.isArray(trackingPoints) ? trackingPoints : [];
+        points.forEach((pt) => {
+            if (typeof pt.lat !== 'number' || typeof pt.lon !== 'number') return;
+            const coord = [pt.lat, pt.lon];
+            const badgeBg = pt.is_exception ? '#FEF3C7' : '#E0F2FE';
+            const badgeText = pt.is_exception ? '#B45309' : '#0369A1';
+            const popupHtml = `
+                <div style="font-family:Inter,sans-serif;min-width:210px;max-width:280px;font-size:12px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                        <strong style="color:#0F172A;font-size:12px;">${esc(pt.event_label || i18n.checkpoint || 'Checkpoint')}</strong>
+                        <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:9999px;background:${badgeBg};color:${badgeText};">${esc(pt.status)}</span>
+                    </div>
+                    <div style="font-size:11px;color:#334155;"><strong>${esc(i18n.location || 'Location')}:</strong> ${esc(pt.location_name)}</div>
+                    <div style="font-size:10px;color:#64748B;font-family:monospace;margin-top:2px;">${esc(pt.event_time_utc)}</div>
+                    ${pt.description ? `<div style="font-size:11px;color:#475569;margin-top:4px;line-height:1.35;">${esc(pt.description)}</div>` : ''}
+                </div>
+            `;
+            L.marker(coord, { icon: createEventHistoryMarkerIcon(Boolean(pt.is_exception)) })
+                .bindPopup(popupHtml, { className: 'ehg-leaflet-popup', maxWidth: 300 })
+                .addTo(featureLayer);
+            masterBounds.push(coord);
         });
     }
 
