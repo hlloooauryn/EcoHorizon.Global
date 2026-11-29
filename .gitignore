@@ -22,4 +22,5 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
-/database/isrgrootx1.pem
+/.vercel_static
+/database/*.pem
