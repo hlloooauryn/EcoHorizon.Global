@@ -220,6 +220,18 @@ class MultimodalRoutingService
                         );
 
                         $regionalSeaport = self::findNearestLocation($regionalHub->latitude, $regionalHub->longitude, 'seaport') ?? $regionalHub;
+
+                        if ($regionalHub->id !== $regionalSeaport->id) {
+                            $legs[] = self::buildLegDefinition(
+                                count($legs) + 1,
+                                'land',
+                                $regionalHub,
+                                $regionalSeaport,
+                                self::resolveActiveCarrier('land', 0),
+                                'Regional Air-to-Port Transfer Feeder'
+                            );
+                        }
+
                         $legs[] = self::buildLegDefinition(
                             count($legs) + 1,
                             'sea',
@@ -229,7 +241,7 @@ class MultimodalRoutingService
                             'Main-Haul Express Maritime Transit'
                         );
 
-                        if ($requiresDelivery || $destSeaport->id !== $destination->id) {
+                        if ($requiresDelivery && $destSeaport->id !== $destination->id && !$isPortToPort) {
                             $legs[] = self::buildLegDefinition(
                                 count($legs) + 1,
                                 'land',

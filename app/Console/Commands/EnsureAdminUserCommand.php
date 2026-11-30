@@ -17,9 +17,9 @@ class EnsureAdminUserCommand extends Command
 
     public function handle(): int
     {
-        $email = trim((string) ($this->option('email') ?: env('INITIAL_ADMIN_EMAIL', '')));
-        $password = (string) ($this->option('password') ?: env('INITIAL_ADMIN_PASSWORD', ''));
-        $name = trim((string) ($this->option('name') ?: env('INITIAL_ADMIN_NAME', 'EcoHorizon Administrator')));
+        $email = trim((string) ($this->option('email') ?: config('auth.initial_admin.email', '')));
+        $password = (string) ($this->option('password') ?: config('auth.initial_admin.password', ''));
+        $name = trim((string) ($this->option('name') ?: config('auth.initial_admin.name', 'EcoHorizon Administrator')));
 
         if ($email === '' || $password === '') {
             $this->warn('Skipped admin bootstrap: INITIAL_ADMIN_EMAIL or INITIAL_ADMIN_PASSWORD is empty.');
@@ -31,16 +31,14 @@ class EnsureAdminUserCommand extends Command
             return self::FAILURE;
         }
 
-        $user = User::updateOrCreate(
-            ['email' => $email],
-            [
-                'name' => $name !== '' ? $name : 'EcoHorizon Administrator',
-                'password' => Hash::make($password),
-                'role' => 'admin',
-                'company_name' => 'EcoHorizon Global HQ',
-                'status' => 'active',
-            ]
-        );
+        $user = User::firstOrNew(['email' => $email]);
+        $user->forceFill([
+            'name' => $name !== '' ? $name : 'EcoHorizon Administrator',
+            'password' => Hash::make($password),
+            'role' => 'admin',
+            'company_name' => 'EcoHorizon Global HQ',
+            'status' => 'active',
+        ])->save();
 
         $this->info("Administrator account ensured cleanly: {$user->email}");
 

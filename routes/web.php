@@ -110,10 +110,10 @@ Route::middleware('auth')->group(function () {
     // -------------------------------------------------------------------------
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-        Route::resource('users', UserController::class);
+        Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
-        Route::resource('carriers', CarrierController::class);
-        Route::resource('locations', LocationController::class);
+        Route::resource('carriers', CarrierController::class)->except(['show']);
+        Route::resource('locations', LocationController::class)->except(['show']);
         Route::resource('emission-factors', EmissionFactorController::class)->only(['index', 'edit', 'update']);
         Route::get('/delay-thresholds', [DelayThresholdController::class, 'edit'])->name('delay-thresholds.edit');
         Route::put('/delay-thresholds', [DelayThresholdController::class, 'update'])->name('delay-thresholds.update');

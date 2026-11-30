@@ -182,7 +182,12 @@ class Shipment extends Model
     public function scopeApplyRegistryFilters(Builder $query, Request $request): Builder
     {
         if ($request->filled('status')) {
-            $query->where('current_status', $request->string('status')->toString());
+            $statusFilter = strtoupper(trim($request->string('status')->toString()));
+            if ($statusFilter === 'DELAYED') {
+                $query->whereDelayed();
+            } else {
+                $query->where('current_status', $statusFilter);
+            }
         }
 
         if ($request->filled('service_level_id')) {
@@ -296,6 +301,85 @@ class Shipment extends Model
         }
 
         return __('Schedule delayed due to operational corridor adjustments.');
+    }
+
+    /**
+     * Build structured delay metadata including hours delayed, severity tier, and active threshold rule.
+     *
+     * @return array{is_delayed: bool, delay_hours: int, severity: ?string, threshold_rule: string, reason: ?string}
+     */
+    public function delayMeta(bool $customerVisibleOnly = false): array
+    {
+        $thresholds = SystemSetting::delayThresholds();
+        $grace = (int) ($thresholds['delay_grace_hours'] ?? 0);
+        $lowMax = (int) ($thresholds['delay_low_max_hours'] ?? 6);
+        $medMax = (int) ($thresholds['delay_medium_max_hours'] ?? 24);
+        $highMax = (int) ($thresholds['delay_high_max_hours'] ?? 72);
+
+        $thresholdRule = __('Grace: :graceh • 0–:lowh LOW • >:lowh–:medh MEDIUM • >:medh–:highh HIGH • >:highh CRITICAL', [
+            'grace' => $grace,
+            'low' => $lowMax,
+            'med' => $medMax,
+            'high' => $highMax,
+        ]);
+
+        $etaService = new \App\Services\EtaService();
+        $isDelayed = $etaService->isDelayed($this);
+
+        if (!$isDelayed) {
+            return [
+                'is_delayed' => false,
+                'delay_hours' => 0,
+                'severity' => null,
+                'threshold_rule' => $thresholdRule,
+                'reason' => null,
+            ];
+        }
+
+        $delayHours = $etaService->calculateDelayHours($this);
+        if ($delayHours <= 0) {
+            $exceptions = $this->relationLoaded('activeExceptions')
+                ? $this->activeExceptions
+                : $this->activeExceptions()->get();
+            if ($customerVisibleOnly) {
+                $exceptions = $exceptions->where('is_customer_visible', true);
+            }
+            $delayHours = (int) $exceptions->sum('impact_on_eta_hours');
+        }
+
+        $severity = $etaService->classifySeverity($delayHours);
+
+        return [
+            'is_delayed' => true,
+            'delay_hours' => $delayHours,
+            'severity' => $severity,
+            'threshold_rule' => $thresholdRule,
+            'reason' => $this->delayReasonSummary($customerVisibleOnly),
+        ];
+    }
+
+    /**
+     * Mask sensitive business or signatory names on unauthenticated public endpoints.
+     */
+    public static function maskPartyLabel(?string $raw): string
+    {
+        $clean = trim((string) ($raw ?? ''));
+        if ($clean === '') {
+            return __('Authorized Enterprise Party');
+        }
+
+        $parts = preg_split('/\s+/', $clean) ?: [];
+        $masked = array_map(function (string $word): string {
+            $len = mb_strlen($word);
+            if ($len <= 2) {
+                return $word;
+            }
+            $prefix = mb_substr($word, 0, min(2, $len));
+
+            return $prefix . str_repeat('*', min(4, max(2, $len - 2)));
+        }, $parts);
+
+        return implode(' ', $masked);
     }
 
     public function isDelivered(): bool

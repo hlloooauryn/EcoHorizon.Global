@@ -77,7 +77,7 @@
                 <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
                     <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ __('Total Dispatches') }}</div>
                     <div class="text-2xl font-black text-slate-900 font-mono mt-1">{{ $totalDispatches }}</div>
-                    <div class="text-[11px] text-slate-500 mt-0.5">{{ number_format($totalCargoTonnes, 1) }} {{ __('Tonnes') }} / {{ number_format($totalDistanceKm, 0) }} km</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{{ number_format(round($totalCargoTonnes * 1000)) }} kg ({{ number_format($totalCargoTonnes, 2) }} t) / {{ number_format($totalDistanceKm, 0) }} km</div>
                 </div>
 
                 <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40">
@@ -159,7 +159,7 @@
                                     <th class="py-2.5 px-3">{{ __('Client / Consignee') }}</th>
                                     <th class="py-2.5 px-3">{{ __('Route Corridor') }}</th>
                                     <th class="py-2.5 px-3">{{ __('Service Level') }}</th>
-                                    <th class="py-2.5 px-3">{{ __('Weight (t)') }}</th>
+                                    <th class="py-2.5 px-3">{{ __('Weight (kg)') }}</th>
                                     <th class="py-2.5 px-3">{{ __('Status') }}</th>
                                     <th class="py-2.5 px-3">{{ __('Target ETA (UTC)') }}</th>
                                 </tr>
@@ -172,7 +172,7 @@
                                         <td class="py-2 px-3 truncate max-w-[140px] font-medium">{{ $s->customer?->company_name ?? $s->receiver_business_name }}</td>
                                         <td class="py-2 px-3 text-[11px] whitespace-nowrap">{{ $s->originLocation?->city }} &rarr; {{ $s->destinationLocation?->city }}</td>
                                         <td class="py-2 px-3 font-semibold text-[11px]">{{ __($s->serviceLevel?->name ?? 'B2B / Warehouse Delivery') }}</td>
-                                        <td class="py-2 px-3 font-mono">{{ number_format($s->cargo_weight_tonnes, 2) }}</td>
+                                        <td class="py-2 px-3 font-mono whitespace-nowrap">{{ number_format(round($s->cargo_weight_tonnes * 1000, 1)) }} kg</td>
                                         <td class="py-2 px-3"><x-status-badge :status="$s->current_status" /></td>
                                         <td class="py-2 px-3 font-mono text-[11px] whitespace-nowrap">{{ $s->eta ? $s->eta->copy()->setTimezone('UTC')->format('Y-m-d H:i') . ' UTC' : __('TBD') }}</td>
                                     </tr>

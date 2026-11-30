@@ -203,7 +203,7 @@ class ExceptionService
     /**
      * Update exception status sequentially (OPEN -> INVESTIGATING -> RESOLVED).
      */
-    public function updateStatus(DeliveryException $exception, string $status, ?User $actor = null): DeliveryException
+    public function updateStatus(DeliveryException $exception, string $status, ?User $actor = null, ?string $notes = null): DeliveryException
     {
         $target = strtoupper(trim($status));
         $current = strtoupper((string) ($exception->status ?: DeliveryException::STATUS_OPEN));
@@ -227,7 +227,7 @@ class ExceptionService
         }
 
         if ($target === DeliveryException::STATUS_RESOLVED) {
-            return $this->resolveException($exception, null, $actor);
+            return $this->resolveException($exception, $notes, $actor);
         }
 
         $exception->update([

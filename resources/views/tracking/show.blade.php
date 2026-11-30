@@ -17,10 +17,17 @@
                     </h1>
                     <x-status-badge :status="$shipment->current_status" />
                     
-                    @if($shipment->isDelayed())
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                    @php $delayMeta = $shipment->delayMeta(true); @endphp
+                    @if($delayMeta['is_delayed'])
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            {{ __('Schedule Delayed') }}
+                            <span>{{ __('Schedule Delayed') }}</span>
+                            @if($delayMeta['delay_hours'] > 0)
+                                <span class="font-mono">+{{ $delayMeta['delay_hours'] }}h</span>
+                            @endif
+                            @if($delayMeta['severity'])
+                                <span class="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-white/80 text-amber-900 border border-amber-300">{{ $delayMeta['severity'] }}</span>
+                            @endif
                         </span>
                     @endif
 
@@ -30,10 +37,11 @@
                             {{ __('Critical Exception') }}
                         </span>
                     @endif
-                    @if($delayReason = $shipment->delayReasonSummary(true))
-                        <span class="block w-full text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-1">
-                            <strong>{{ __('Delay Reason:') }}</strong> {{ $delayReason }}
-                        </span>
+                    @if($delayMeta['is_delayed'] && $delayMeta['reason'])
+                        <div class="block w-full text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-1 space-y-1">
+                            <div><strong>{{ __('Delay Reason:') }}</strong> {{ $delayMeta['reason'] }}</div>
+                            <div class="text-[10px] font-mono text-amber-800/90">{{ __('Active Thresholds:') }} {{ $delayMeta['threshold_rule'] }}</div>
+                        </div>
                     @endif
                 </div>
                 <p class="text-sm text-slate-500 mt-1">
@@ -293,8 +301,9 @@
                             </div>
                         </div>
 
-                        <div class="mt-4 pt-3 border-t border-white/20 text-xs {{ $weatherData['is_adverse'] ? 'text-amber-200 font-semibold' : 'text-emerald-100' }}">
-                            {{ __($weatherData['disruption_risk']) }}
+                        <div class="mt-4 pt-3 border-t border-white/20 text-xs {{ $weatherData['is_adverse'] ? 'text-amber-200 font-semibold' : 'text-emerald-100' }} space-y-1">
+                            <div>{{ __($weatherData['disruption_risk']) }}</div>
+                            <div class="text-[10px] text-sky-100/80 font-normal">{{ __('Weather telemetry is observational only and does not guarantee automated delay status.') }}</div>
                         </div>
                     </div>
                 @endif
@@ -309,7 +318,7 @@
                         <div class="space-y-2 text-xs text-emerald-900">
                             <div>
                                 <span class="text-slate-500 block">{{ __('Received / Signed By:') }}</span>
-                                <span class="font-bold text-slate-900">{{ $shipment->proof_of_delivery_receiver_name ?? __('Authorized Consignee') }}</span>
+                                <span class="font-bold text-slate-900">{{ $shipment->proof_of_delivery_receiver_name ? \App\Models\Shipment::maskPartyLabel($shipment->proof_of_delivery_receiver_name) : __('Authorized Consignee') }}</span>
                             </div>
                             <div>
                                 <span class="text-slate-500 block">{{ __('Fulfilled Timestamp:') }}</span>
@@ -344,16 +353,16 @@
                     </div>
                 </div>
 
-                <!-- Shipper & Consignee Summary -->
+                <!-- Shipper & Consignee Summary (Masked on Unauthenticated Public Portal) -->
                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs text-xs space-y-4">
                     <div>
                         <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{{ __('Shipper / Originator') }}</div>
-                        <div class="font-bold text-slate-900 text-sm mt-0.5">{{ $shipment->sender_business_name }}</div>
+                        <div class="font-bold text-slate-900 text-sm mt-0.5">{{ \App\Models\Shipment::maskPartyLabel($shipment->sender_business_name) }}</div>
                         <div class="text-slate-500 mt-0.5">{{ $shipment->originLocation->city }}, {{ $shipment->originLocation->country }}</div>
                     </div>
                     <div class="pt-3 border-t border-slate-100">
                         <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{{ __('Consignee / Receiver') }}</div>
-                        <div class="font-bold text-slate-900 text-sm mt-0.5">{{ $shipment->receiver_business_name }}</div>
+                        <div class="font-bold text-slate-900 text-sm mt-0.5">{{ \App\Models\Shipment::maskPartyLabel($shipment->receiver_business_name) }}</div>
                         <div class="text-slate-500 mt-0.5">{{ $shipment->destinationLocation->city }}, {{ $shipment->destinationLocation->country }}</div>
                     </div>
                 </div>

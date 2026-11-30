@@ -7,6 +7,7 @@ erDiagram
     USERS ||--o{ DELIVERY_EXCEPTIONS : "assigned operator"
     USERS ||--o{ AUDIT_LOGS : "performed action"
     USERS ||--o{ NOTIFICATIONS : "receives alerts"
+    USERS ||--o{ SYSTEM_SETTINGS : "updates delay thresholds"
     CARRIERS ||--o{ TRANSPORT_LEGS : "operates transport leg"
     SERVICE_LEVELS ||--o{ SHIPMENTS : "defines contractual terms"
     LOCATIONS ||--o{ SHIPMENTS : "origin & destination"
@@ -218,5 +219,17 @@ erDiagram
         text user_agent
         string description
         timestamp created_at
+    }
+
+    SYSTEM_SETTINGS {
+        bigint id PK
+        string key UK "delay_grace_hours, delay_low_max_hours, delay_medium_max_hours, delay_high_max_hours"
+        text value
+        string type "integer, string, boolean"
+        string group "delay_thresholds"
+        string label
+        text description
+        bigint updated_by FK
+        timestamps created_at_updated_at
     }
 ```

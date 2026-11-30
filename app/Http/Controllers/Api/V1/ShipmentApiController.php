@@ -3,21 +3,18 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\CarbonEmissionFactor;
 use App\Models\DeliveryException;
 use App\Models\Location;
 use App\Models\ServiceLevel;
 use App\Models\Shipment;
-use App\Models\TrackingEvent;
-use App\Models\TransportLeg;
-use Illuminate\Validation\Rule;
-use App\Services\CarbonEmissionCalculatorService;
-use App\Services\DistanceCalculationService;
 use App\Services\ShipmentLifecycleService;
-use App\Services\TrackingNumberGenerator;
+use App\Services\ShipmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class ShipmentApiController extends Controller
 {
@@ -31,11 +28,10 @@ class ShipmentApiController extends Controller
             $query->where('customer_user_id', $user->id);
         }
 
-        if ($request->filled('status')) {
-            $query->where('current_status', $request->status);
-        }
+        $query->applyRegistryFilters($request);
 
-        $shipments = $query->orderBy('created_at', 'desc')->paginate(15);
+        $perPage = min(100, max(1, (int) $request->input('per_page', 15)));
+        $shipments = $query->paginate($perPage)->withQueryString();
 
         return response()->json([
             'success' => true,
@@ -54,6 +50,15 @@ class ShipmentApiController extends Controller
             ], 404);
         }
 
+        $user = $request->user();
+        if (!Gate::forUser($user)->allows('view', $shipment)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized to view this shipment.',
+            ], 403);
+        }
+
+        $isCustomer = $user->isCustomer();
         $shipment->load([
             'originLocation',
             'destinationLocation',
@@ -61,21 +66,32 @@ class ShipmentApiController extends Controller
             'transportLegs.originLocation',
             'transportLegs.destinationLocation',
             'transportLegs.emissionFactor',
-            'trackingEvents',
-            'deliveryExceptions',
+            'trackingEvents' => function ($q) use ($isCustomer) {
+                if ($isCustomer) {
+                    $q->where('is_customer_visible', true);
+                }
+                $q->orderBy('event_time', 'asc')->orderBy('id', 'asc');
+            },
+            'deliveryExceptions' => function ($q) use ($isCustomer) {
+                if ($isCustomer) {
+                    $q->where('is_customer_visible', true);
+                }
+                $q->orderBy('created_at', 'desc');
+            },
+            'activeExceptions' => function ($q) use ($isCustomer) {
+                if ($isCustomer) {
+                    $q->where('is_customer_visible', true);
+                }
+            },
             'items',
         ]);
 
-        if (!Gate::forUser($request->user())->allows('view', $shipment)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized to view this shipment.',
-            ], 403);
-        }
+        $payload = $shipment->toArray();
+        $payload['delay_meta'] = $shipment->delayMeta($isCustomer);
 
         return response()->json([
             'success' => true,
-            'data' => $shipment,
+            'data' => $payload,
         ]);
     }
 
@@ -90,8 +106,12 @@ class ShipmentApiController extends Controller
             ], 403);
         }
 
+        ShipmentService::normalizeShipmentRequestInputs($request);
+
         $validated = $request->validate([
+            'shipping_tier' => ['nullable', 'string', 'in:sea,balanced,air,land'],
             'customer_user_id' => ['nullable', 'exists:users,id'],
+            'assigned_operator_id' => ['nullable', 'exists:users,id'],
             'service_level_id' => ['required', 'exists:service_levels,id'],
             'destination_type' => ['required', 'string', 'in:seaport_terminal,airport_terminal,business_warehouse,fulfillment_center'],
             'origin_location_id' => ['required', 'exists:locations,id'],
@@ -99,87 +119,37 @@ class ShipmentApiController extends Controller
             'sender_business_name' => ['required', 'string', 'max:255'],
             'sender_contact_name' => ['required', 'string', 'max:255'],
             'sender_phone' => ['required', 'string', 'max:50'],
+            'sender_email' => ['nullable', 'email', 'max:255'],
             'sender_address' => ['required', 'string'],
             'receiver_business_name' => ['required', 'string', 'max:255'],
             'receiver_contact_name' => ['required', 'string', 'max:255'],
             'receiver_phone' => ['required', 'string', 'max:50'],
+            'receiver_email' => ['nullable', 'email', 'max:255'],
             'receiver_address' => ['required', 'string'],
             'cargo_description' => ['required', 'string', 'max:255'],
-            'cargo_weight_tonnes' => ['required', 'numeric', 'min:0.001'],
+            'cargo_weight_kg' => ['required_without:cargo_weight_tonnes', 'nullable', 'numeric', 'min:0.1', 'max:10000000'],
+            'cargo_weight_tonnes' => ['required_without:cargo_weight_kg', 'nullable', 'numeric', 'min:0.0001', 'max:10000'],
+            'cargo_volume_cbm' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'package_count' => ['required', 'integer', 'min:1'],
             'package_type' => ['required', 'string', 'max:100'],
-            'initial_leg_mode' => ['required', 'string', 'in:sea,land,air'],
-            'initial_carrier_name' => ['required', 'string', 'max:255'],
+            'eta' => ['nullable', 'date'],
+            'initial_leg_mode' => ['nullable', 'string', 'in:sea,land,air'],
+            'initial_carrier_name' => ['nullable', 'string', 'max:255'],
             'initial_distance_km' => ['nullable', 'numeric', 'min:0'],
+            'items' => ['nullable', 'array', 'max:100'],
+            'items.*.item_description' => ['required', 'string', 'max:255'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'items.*.weight_kg' => ['required', 'numeric', 'min:0.1', 'max:1000000'],
+            'items.*.hs_code' => ['nullable', 'string', 'min:4', 'max:20', 'regex:/^[0-9.\-]+$/'],
         ]);
 
-        $trackingNumber = TrackingNumberGenerator::generate();
-
-        $shipment = Shipment::create([
-            'tracking_number' => $trackingNumber,
-            'customer_user_id' => $validated['customer_user_id'] ?? null,
-            'assigned_operator_id' => $user->id,
-            'service_level_id' => $validated['service_level_id'],
-            'destination_type' => $validated['destination_type'],
-            'origin_location_id' => $validated['origin_location_id'],
-            'destination_location_id' => $validated['destination_location_id'],
-            'sender_business_name' => $validated['sender_business_name'],
-            'sender_contact_name' => $validated['sender_contact_name'],
-            'sender_phone' => $validated['sender_phone'],
-            'sender_address' => $validated['sender_address'],
-            'receiver_business_name' => $validated['receiver_business_name'],
-            'receiver_contact_name' => $validated['receiver_contact_name'],
-            'receiver_phone' => $validated['receiver_phone'],
-            'receiver_address' => $validated['receiver_address'],
-            'cargo_description' => $validated['cargo_description'],
-            'cargo_weight_tonnes' => $validated['cargo_weight_tonnes'],
-            'package_count' => $validated['package_count'],
-            'package_type' => $validated['package_type'],
-            'current_status' => 'BOOKED',
-        ]);
-
-        // Create Leg 1
-        $originLoc = Location::find($validated['origin_location_id']);
-        $destLoc = Location::find($validated['destination_location_id']);
-
-        $distanceKm = (float) ($validated['initial_distance_km'] ?? 0);
-        if ($distanceKm <= 0 && $originLoc && $destLoc) {
-            $distanceKm = DistanceCalculationService::calculate(
-                $originLoc->latitude,
-                $originLoc->longitude,
-                $destLoc->latitude,
-                $destLoc->longitude,
-                $validated['initial_leg_mode']
-            );
-        }
-
-        TransportLeg::create([
-            'shipment_id' => $shipment->id,
-            'sequence_number' => 1,
-            'transport_mode' => $validated['initial_leg_mode'],
-            'origin_location_id' => $validated['origin_location_id'],
-            'destination_location_id' => $validated['destination_location_id'],
-            'carrier_name' => $validated['initial_carrier_name'],
-            'distance_km' => $distanceKm,
-            'status' => 'PENDING',
-        ]);
-
-        CarbonEmissionCalculatorService::recalculateShipmentEmissions($shipment);
-
-        TrackingEvent::create([
-            'shipment_id' => $shipment->id,
-            'event_type' => 'BOOKED',
-            'status_after_event' => 'BOOKED',
-            'event_time' => now(),
-            'location_name' => $originLoc->name,
-            'description' => "Booking registered via API by {$user->name}.",
-            'recorded_by_user_id' => $user->id,
-        ]);
+        $useAutoRouting = !$request->filled('initial_carrier_name');
+        $shipment = (new ShipmentService())->createBookedShipment($validated, $user, $useAutoRouting);
 
         return response()->json([
             'success' => true,
             'message' => 'Shipment successfully created.',
-            'data' => $shipment->load(['originLocation', 'destinationLocation', 'transportLegs']),
+            'data' => $shipment->load(['originLocation', 'destinationLocation', 'transportLegs', 'items']),
         ], 201);
     }
 
@@ -243,13 +213,19 @@ class ShipmentApiController extends Controller
 
     public function emissions(Request $request, string $tracking_number): JsonResponse
     {
-        $shipment = Shipment::where('tracking_number', strtoupper(trim($tracking_number)))
-            ->with(['transportLegs.emissionFactor'])
-            ->firstOrFail();
+        $shipment = $this->resolveShipment($tracking_number);
+        if (!$shipment) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Shipment not found.',
+            ], 404);
+        }
 
         if (!Gate::forUser($request->user())->allows('view', $shipment)) {
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
         }
+
+        $shipment->load(['transportLegs.emissionFactor']);
 
         return response()->json([
             'success' => true,
@@ -315,17 +291,21 @@ class ShipmentApiController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized to update this shipment.'], 403);
         }
 
+        ShipmentService::normalizeShipmentRequestInputs($request);
+
         $validated = $request->validate([
             'cargo_description' => ['sometimes', 'string', 'max:255'],
-            'cargo_weight_tonnes' => ['sometimes', 'numeric', 'min:0.001'],
-            'cargo_volume_cbm' => ['nullable', 'numeric', 'min:0.001'],
+            'cargo_weight_kg' => ['sometimes', 'numeric', 'min:0.1', 'max:10000000'],
+            'cargo_weight_tonnes' => ['sometimes', 'numeric', 'min:0.0001', 'max:10000'],
+            'cargo_volume_cbm' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'package_count' => ['sometimes', 'integer', 'min:1'],
-            'package_type' => ['sometimes', 'string'],
-            'special_instructions' => ['nullable', 'string'],
+            'package_type' => ['sometimes', 'string', 'max:100'],
+            'special_instructions' => ['nullable', 'string', 'max:5000'],
+            'eta' => ['nullable', 'date'],
             'current_status' => ['sometimes', 'string'],
         ]);
 
-        $updated = (new \App\Services\ShipmentService())->updateShipment($shipment, $validated, $request->user());
+        $updated = (new ShipmentService())->updateShipment($shipment, $validated, $request->user());
 
         return response()->json([
             'success' => true,
@@ -364,9 +344,11 @@ class ShipmentApiController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
         }
 
+        $isCustomer = $request->user()->isCustomer();
+
         return response()->json([
             'success' => true,
-            'data' => (new \App\Services\TrackingService())->getChronologicalTimeline($shipment),
+            'data' => (new \App\Services\TrackingService())->getChronologicalTimeline($shipment, $isCustomer),
         ]);
     }
 
@@ -414,9 +396,14 @@ class ShipmentApiController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
         }
 
+        $exceptions = $shipment->deliveryExceptions()
+            ->when($request->user()->isCustomer(), fn ($q) => $q->where('is_customer_visible', true))
+            ->orderBy('created_at', 'desc')
+            ->get();
+
         return response()->json([
             'success' => true,
-            'data' => $shipment->deliveryExceptions,
+            'data' => $exceptions,
         ]);
     }
 
@@ -472,15 +459,27 @@ class ShipmentApiController extends Controller
             'action_taken' => ['nullable', 'string'],
         ]);
 
-        if (!empty($validated['status'])) {
-            $exception = (new \App\Services\ExceptionService())->updateStatus($exception, $validated['status'], $request->user());
+        $statusTarget = !empty($validated['status']) ? strtoupper(trim((string) $validated['status'])) : null;
+
+        if ($statusTarget) {
+            $exception = (new \App\Services\ExceptionService())->updateStatus(
+                $exception,
+                $statusTarget,
+                $request->user(),
+                $validated['resolution_notes'] ?? null
+            );
         }
 
-        if (!empty($validated['resolution_notes']) || !empty($validated['action_taken'])) {
-            $exception->update(array_filter([
-                'resolution_notes' => $validated['resolution_notes'] ?? null,
-                'action_taken' => $validated['action_taken'] ?? null,
-            ]));
+        $extraFields = [];
+        if (array_key_exists('action_taken', $validated) && $validated['action_taken'] !== null) {
+            $extraFields['action_taken'] = $validated['action_taken'];
+        }
+        if ($statusTarget !== DeliveryException::STATUS_RESOLVED && !empty($validated['resolution_notes'])) {
+            $extraFields['resolution_notes'] = $validated['resolution_notes'];
+        }
+
+        if (!empty($extraFields)) {
+            $exception->update($extraFields);
         }
 
         return response()->json([
@@ -515,6 +514,8 @@ class ShipmentApiController extends Controller
 
         $carrier = \App\Models\Carrier::create($validated);
 
+        AuditLog::log('CREATE_CARRIER', $carrier, "Created carrier {$carrier->name} ({$carrier->code}) via API.", null, $carrier->toArray());
+
         return response()->json([
             'success' => true,
             'message' => 'Carrier created successfully.',
@@ -542,6 +543,8 @@ class ShipmentApiController extends Controller
 
         $location = Location::create($validated);
 
+        AuditLog::log('CREATE_LOCATION', $location, "Created location {$location->name} ({$location->code}) via API.", null, $location->toArray());
+
         return response()->json([
             'success' => true,
             'message' => 'Location created successfully.',
@@ -558,8 +561,9 @@ class ShipmentApiController extends Controller
                 'serviceLevel',
                 'transportLegs.originLocation',
                 'transportLegs.destinationLocation',
-                'trackingEvents' => fn($q) => $q->where('is_customer_visible', true)->orderBy('event_time', 'asc'),
-                'deliveryExceptions' => fn($q) => $q->where('is_customer_visible', true),
+                'trackingEvents' => fn($q) => $q->where('is_customer_visible', true)->orderBy('event_time', 'asc')->orderBy('id', 'asc'),
+                'deliveryExceptions' => fn($q) => $q->where('is_customer_visible', true)->orderBy('created_at', 'desc'),
+                'activeExceptions' => fn($q) => $q->where('is_customer_visible', true),
             ])
             ->first();
 
@@ -567,21 +571,65 @@ class ShipmentApiController extends Controller
             return response()->json(['success' => false, 'message' => 'Shipment not found.'], 404);
         }
 
+        $delayMeta = $shipment->delayMeta(true);
+
         return response()->json([
             'success' => true,
             'data' => [
                 'tracking_number' => $shipment->tracking_number,
                 'status' => $shipment->current_status,
-                'service_level' => $shipment->serviceLevel->name,
+                'service_level' => $shipment->serviceLevel?->name,
                 'destination_type' => $shipment->destination_type,
-                'origin' => $shipment->originLocation->name,
-                'destination' => $shipment->destinationLocation->name,
+                'origin' => $shipment->originLocation?->name,
+                'destination' => $shipment->destinationLocation?->name,
+                'sender_label' => Shipment::maskPartyLabel($shipment->sender_business_name),
+                'receiver_label' => Shipment::maskPartyLabel($shipment->receiver_business_name),
+                'proof_of_delivery_receiver_label' => $shipment->proof_of_delivery_receiver_name
+                    ? Shipment::maskPartyLabel($shipment->proof_of_delivery_receiver_name)
+                    : null,
                 'eta' => $shipment->eta,
+                'is_delayed' => $delayMeta['is_delayed'],
+                'delay_hours' => $delayMeta['delay_hours'],
+                'delay_severity' => $delayMeta['severity'],
+                'delay_threshold_rule' => $delayMeta['threshold_rule'],
+                'delay_reason' => $delayMeta['reason'],
+                'cargo_weight_kg' => round((float) $shipment->cargo_weight_tonnes * 1000, 1),
+                'cargo_weight_tonnes' => $shipment->cargo_weight_tonnes,
                 'total_distance_km' => $shipment->total_distance_km,
                 'total_co2e_kg' => $shipment->total_estimated_co2e_kg,
-                'legs' => $shipment->transportLegs,
-                'timeline' => $shipment->trackingEvents,
-                'exceptions' => $shipment->deliveryExceptions,
+                'legs' => $shipment->transportLegs->map(fn($leg) => [
+                    'sequence_number' => $leg->sequence_number,
+                    'transport_mode' => $leg->transport_mode,
+                    'carrier_name' => $leg->carrier_name,
+                    'origin' => $leg->originLocation?->name,
+                    'origin_city' => $leg->originLocation?->city,
+                    'destination' => $leg->destinationLocation?->name,
+                    'destination_city' => $leg->destinationLocation?->city,
+                    'distance_km' => $leg->distance_km,
+                    'status' => $leg->status,
+                    'planned_departure' => $leg->planned_departure,
+                    'estimated_arrival' => $leg->estimated_arrival,
+                ])->values(),
+                'timeline' => $shipment->trackingEvents->map(fn($ev) => [
+                    'event_type' => $ev->event_type,
+                    'status_after_event' => $ev->status_after_event,
+                    'event_time' => $ev->event_time,
+                    'location_name' => $ev->location_name,
+                    'latitude' => $ev->latitude,
+                    'longitude' => $ev->longitude,
+                    'description' => $ev->description,
+                ])->values(),
+                'exceptions' => $shipment->deliveryExceptions->map(fn($ex) => [
+                    'category' => $ex->category,
+                    'status' => $ex->status,
+                    'severity' => $ex->severity,
+                    'description' => $ex->description,
+                    'action_taken' => $ex->action_taken,
+                    'is_resolved' => (bool) $ex->is_resolved,
+                    'impact_on_eta_hours' => (int) $ex->impact_on_eta_hours,
+                    'detected_at' => $ex->detected_at,
+                    'resolved_at' => $ex->resolved_at,
+                ])->values(),
             ],
         ]);
     }

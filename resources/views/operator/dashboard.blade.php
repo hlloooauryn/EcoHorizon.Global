@@ -39,9 +39,12 @@
                 <div class="text-[11px] text-teal-700 mt-0.5">{{ __('Completed handovers') }}</div>
             </div>
             <div class="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">{{ __('Schedule Delayed') }}</div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">{{ __('Schedule Delayed') }}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[10px] font-bold">{{ $stats['delay_rate'] ?? 0 }}%</span>
+                </div>
                 <div class="text-2xl font-black text-amber-600 font-mono mt-1">{{ $stats['delayed'] }}</div>
-                <div class="text-[11px] text-amber-700 mt-0.5">{{ __('Requires schedule check') }}</div>
+                <div class="text-[11px] text-amber-700 mt-0.5">{{ __('Delay Rate') }}: {{ $stats['delay_rate'] ?? 0 }}% &bull; {{ __('Requires schedule check') }}</div>
             </div>
             <div class="bg-white p-5 rounded-2xl border border-red-200 bg-red-50/20 shadow-2xs">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-red-800">{{ __('Open Exceptions') }}</div>
@@ -177,7 +180,7 @@
                                 <span class="font-mono font-bold text-slate-700">{{ $cs['rate'] }}% ({{ $cs['delayed_legs'] }}/{{ $cs['total_legs'] }})</span>
                             </div>
                             <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full rounded-full" style="width: {{ max(4, $cs['rate']) }}%; background: {{ $cs['color'] }}"></div>
+                                <div class="h-full rounded-full" style="width: {{ $cs['rate'] > 0 ? max(4, $cs['rate']) : 0 }}%; background: {{ $cs['color'] }}"></div>
                             </div>
                         </div>
                     @empty

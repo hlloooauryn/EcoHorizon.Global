@@ -115,15 +115,44 @@
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 space-y-2">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('Recent Notifications') }}</div>
+                        <div class="flex items-center justify-between">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('Recent Notifications') }}</div>
+                            @if(($headerUnreadCount ?? 0) > 0)
+                                <form action="{{ route('notifications.read-all') }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="text-[10px] font-semibold text-brand-sky hover:underline cursor-pointer">
+                                        {{ __('Mark all as read') }}
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                         @forelse($customerNotifications as $cn)
-                            <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50/60 text-xs">
-                                <div class="font-bold text-slate-800">{{ $cn->title }}</div>
-                                <div class="text-[11px] text-slate-600 mt-0.5">{{ $cn->message }}</div>
-                                @if($cn->created_at)
-                                    <div class="text-[10px] font-mono text-slate-400 mt-1">{{ $cn->created_at->copy()->setTimezone('UTC')->format('Y-m-d H:i') }} UTC</div>
-                                @endif
-                            </div>
+                            @if($cn instanceof \App\Models\Notification)
+                                <form action="{{ route('notifications.read', $cn->id) }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="w-full text-left p-2.5 rounded-xl border {{ $cn->is_read ? 'border-slate-100 bg-slate-50/60 opacity-80' : 'border-sky-200 bg-sky-50/50' }} hover:border-brand-sky/60 transition-colors text-xs cursor-pointer">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-bold text-slate-800">{{ $cn->title }}</span>
+                                            @if(!$cn->is_read)
+                                                <span class="w-2 h-2 rounded-full bg-brand-sky shrink-0"></span>
+                                            @endif
+                                        </div>
+                                        <div class="text-[11px] text-slate-600 mt-0.5">{{ $cn->message }}</div>
+                                        @if($cn->created_at)
+                                            <div class="text-[10px] font-mono text-slate-400 mt-1">{{ $cn->created_at->copy()->setTimezone('UTC')->format('Y-m-d H:i') }} UTC</div>
+                                        @endif
+                                    </button>
+                                </form>
+                            @else
+                                <a href="{{ !empty($cn->shipment?->id) ? route('shipments.show', $cn->shipment->id) : route('tracking.index') }}"
+                                   class="block p-2.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:border-brand-sky/60 transition-colors text-xs">
+                                    <div class="font-bold text-slate-800">{{ $cn->title }}</div>
+                                    <div class="text-[11px] text-slate-600 mt-0.5">{{ $cn->message }}</div>
+                                    @if($cn->created_at)
+                                        <div class="text-[10px] font-mono text-slate-400 mt-1">{{ $cn->created_at->copy()->setTimezone('UTC')->format('Y-m-d H:i') }} UTC</div>
+                                    @endif
+                                </a>
+                            @endif
                         @empty
                             <div class="text-xs text-slate-400">{{ __('No notifications recorded.') }}</div>
                         @endforelse

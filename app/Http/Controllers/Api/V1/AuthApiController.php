@@ -22,14 +22,15 @@ class AuthApiController extends Controller
         ]);
 
         // Public self-registration strictly creates customer accounts only (prevent role escalation).
-        $user = User::create([
+        $user = new User([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'company_name' => $validated['company_name'] ?? 'Self-Registered Customer',
-            'role' => 'customer',
             'status' => 'active',
         ]);
+        $user->role = 'customer';
+        $user->save();
 
         $token = $user->createToken('api-token')->plainTextToken;
 

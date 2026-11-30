@@ -6,6 +6,7 @@
 
 @php
     $chronologicalEvents = $events->sortBy([['event_time', 'asc'], ['id', 'asc']])->values();
+    $showRecordedActor = auth()->check() && auth()->user()->canManageShipments();
 @endphp
 
 @if($chronologicalEvents->isEmpty())
@@ -86,6 +87,13 @@
                     @if($event->proof_notes)
                         <div class="mt-1.5 text-[11px] font-mono text-slate-700 bg-white/80 p-2 rounded border border-slate-200">
                             {{ __('Evidence:') }} {{ $event->proof_notes }}
+                        </div>
+                    @endif
+
+                    @if($showRecordedActor && $event->recordedBy)
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-200/70 flex items-center gap-1.5 text-[10px] font-mono text-slate-500">
+                            <span class="font-semibold text-slate-600">{{ __('Recorded by:') }}</span>
+                            <span>{{ $event->recordedBy->name }}</span>
                         </div>
                     @endif
                 </div>

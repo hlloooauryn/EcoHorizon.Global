@@ -162,7 +162,7 @@
              x-data="{
                 currentSlide: 0,
                 mode: 'maritime',
-                weight: 15,
+                weightKg: 15000,
                 distance: 2800,
                 factors: {
                     maritime: {{ $modeStats['sea']['default_factor'] ?: 15.2 }},
@@ -172,11 +172,14 @@
                 get currentFactor() {
                     return this.factors[this.mode] || this.factors.maritime;
                 },
+                get weightTonnes() {
+                    return this.weightKg / 1000;
+                },
                 get co2eKg() {
-                    return Math.round((this.weight * this.distance * this.currentFactor) / 1000);
+                    return Math.round((this.weightTonnes * this.distance * this.currentFactor) / 1000);
                 },
                 get airBenchmarkKg() {
-                    return Math.round((this.weight * this.distance * this.factors.air) / 1000);
+                    return Math.round((this.weightTonnes * this.distance * this.factors.air) / 1000);
                 },
                 get savingsPercent() {
                     if (this.mode === 'air' || this.airBenchmarkKg <= 0) return 0;
@@ -237,10 +240,10 @@
 
                     <div class="space-y-1">
                         <div class="flex justify-between items-center text-xs font-mono">
-                            <span class="text-sky-50 font-semibold">{{ __('Cargo Weight (Tonnes)') }}</span>
-                            <span class="text-white font-bold" x-text='weight + " " + @json(__("Tonnes"))'>15 {{ __('Tonnes') }}</span>
+                            <span class="text-sky-50 font-semibold">{{ __('Cargo Weight (kg)') }}</span>
+                            <span class="text-white font-bold" x-text='weightKg.toLocaleString() + " kg (" + (weightKg / 1000).toFixed(1) + " t)"'>15,000 kg (15.0 t)</span>
                         </div>
-                        <input type="range" min="1" max="100" step="1" x-model.number="weight"
+                        <input type="range" min="500" max="50000" step="500" x-model.number="weightKg"
                                class="w-full h-1.5 bg-white/25 rounded-lg appearance-none cursor-pointer accent-white">
                     </div>
 

@@ -29,7 +29,7 @@ class InternalTrackingController extends Controller
                 if ($isCustomer) {
                     $q->where('is_customer_visible', true);
                 }
-                $q->orderBy('event_time', 'asc')->orderBy('id', 'asc');
+                $q->orderBy('event_time', 'asc')->orderBy('id', 'asc')->with('recordedBy:id,name');
             },
             'deliveryExceptions' => function ($q) use ($isCustomer) {
                 if ($isCustomer) {
@@ -50,7 +50,16 @@ class InternalTrackingController extends Controller
         }
 
         // 1. Hot / Disruption Shipments (using official constants & active status parity)
-        $hotQuery = Shipment::query()->with(['originLocation', 'destinationLocation', 'serviceLevel', 'activeExceptions']);
+        $hotQuery = Shipment::query()->with([
+            'originLocation',
+            'destinationLocation',
+            'serviceLevel',
+            'activeExceptions' => function ($eq) use ($isCustomer) {
+                if ($isCustomer) {
+                    $eq->where('is_customer_visible', true);
+                }
+            },
+        ]);
         if ($user->isCustomer()) {
             $hotQuery->where('customer_user_id', $user->id);
         }

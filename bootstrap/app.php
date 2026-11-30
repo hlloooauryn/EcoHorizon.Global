@@ -48,16 +48,71 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 ->with('error', $message);
         };
 
+        $exceptions->shouldRenderJsonWhen(function (\Illuminate\Http\Request $request, \Throwable $e) {
+            return $request->is('api/*') || $request->expectsJson();
+        });
+
         $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) use ($handleCsrfMismatch) {
             return $handleCsrfMismatch($request);
         });
 
-        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) use ($handleCsrfMismatch) {
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) use ($handleCsrfMismatch) {
             if ($e->getStatusCode() === 419) {
                 return $handleCsrfMismatch($request);
             }
 
+            if ($request->is('api/*')) {
+                $msg = $e->getStatusCode() === 404 && $e->getPrevious() instanceof \Illuminate\Database\Eloquent\ModelNotFoundException
+                    ? 'Resource not found.'
+                    : ($e->getMessage() !== '' ? $e->getMessage() : 'Request could not be processed.');
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                ], $e->getStatusCode());
+            }
+
             return null;
+        });
+
+        $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
+            if (!$request->is('api/*')) {
+                return null;
+            }
+
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                    'errors' => $e->errors(),
+                ], 422);
+            }
+
+            if ($e instanceof \Illuminate\Auth\AuthenticationException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated.',
+                ], 401);
+            }
+
+            if ($e instanceof \Illuminate\Auth\Access\AuthorizationException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized action.',
+                ], 403);
+            }
+
+            if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Resource not found.',
+                ], 404);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Internal server error.',
+            ], 500);
         });
     })->create();
 

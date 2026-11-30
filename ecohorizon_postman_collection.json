@@ -134,10 +134,14 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/shipments?status=IN_TRANSIT",
+              "raw": "{{baseUrl}}/shipments?status=IN_TRANSIT&delayed=0&sort=eta_asc",
               "host": ["{{baseUrl}}"],
               "path": ["shipments"],
-              "query": [{ "key": "status", "value": "IN_TRANSIT" }]
+              "query": [
+                { "key": "status", "value": "IN_TRANSIT" },
+                { "key": "delayed", "value": "0" },
+                { "key": "sort", "value": "eta_asc" }
+              ]
             }
           }
         },
@@ -155,7 +159,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"service_level_id\": 1,\n  \"destination_type\": \"seaport_terminal\",\n  \"origin_location_id\": 1,\n  \"destination_location_id\": 4,\n  \"sender_business_name\": \"PT Nusantara Solusi Ekspor\",\n  \"sender_contact_name\": \"Budi Santoso\",\n  \"sender_phone\": \"+62 812 9988 7766\",\n  \"sender_address\": \"KBN Marunda, Jakarta Utara\",\n  \"receiver_business_name\": \"Rotterdam Clean Energy BV\",\n  \"receiver_contact_name\": \"Jan van Dijk\",\n  \"receiver_phone\": \"+31 10 9988 776\",\n  \"receiver_address\": \"Maasvlakte Logistics Ave 12, Rotterdam\",\n  \"cargo_description\": \"Smart Energy Battery Inverters\",\n  \"cargo_weight_tonnes\": 18.5,\n  \"package_count\": 24,\n  \"package_type\": \"Industrial Euro Pallets\",\n  \"initial_leg_mode\": \"sea\",\n  \"initial_carrier_name\": \"Maersk Triple-E Vessel\"\n}"
+              "raw": "{\n  \"service_level_id\": 1,\n  \"destination_type\": \"seaport_terminal\",\n  \"origin_location_id\": 1,\n  \"destination_location_id\": 4,\n  \"sender_business_name\": \"PT Nusantara Solusi Ekspor\",\n  \"sender_contact_name\": \"Budi Santoso\",\n  \"sender_phone\": \"+62 812 9988 7766\",\n  \"sender_address\": \"KBN Marunda, Jakarta Utara\",\n  \"receiver_business_name\": \"Rotterdam Clean Energy BV\",\n  \"receiver_contact_name\": \"Jan van Dijk\",\n  \"receiver_phone\": \"+31 10 9988 776\",\n  \"receiver_address\": \"Maasvlakte Logistics Ave 12, Rotterdam\",\n  \"cargo_description\": \"Smart Energy Battery Inverters\",\n  \"cargo_weight_kg\": 18500,\n  \"package_count\": 24,\n  \"package_type\": \"Industrial Euro Pallets\",\n  \"shipping_tier\": \"sea\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/shipments",
@@ -194,7 +198,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"cargo_description\": \"Updated Solar PV Converters & Cells\",\n  \"cargo_weight_tonnes\": 21.0\n}"
+              "raw": "{\n  \"cargo_description\": \"Updated Solar PV Converters & Cells\",\n  \"cargo_weight_kg\": 21000\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/shipments/1",
@@ -368,7 +372,30 @@
           }
         },
         {
-          "name": "Exceptions - Update Exception Status",
+          "name": "Exceptions - Start Investigation (OPEN -> INVESTIGATING)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INVESTIGATING\",\n  \"action_taken\": \"Coordinating priority berthing slot with terminal harbor master.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/exceptions/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["exceptions", "1"]
+            }
+          }
+        },
+        {
+          "name": "Exceptions - Resolve Exception (INVESTIGATING -> RESOLVED)",
           "request": {
             "auth": {
               "type": "bearer",
@@ -401,9 +428,9 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{v1Url}}/track/EHG-20261029-JKTMUC",
+              "raw": "{{v1Url}}/track/EHG-20261110-JKTRTM",
               "host": ["{{v1Url}}"],
-              "path": ["track", "EHG-20261029-JKTMUC"]
+              "path": ["track", "EHG-20261110-JKTRTM"]
             }
           }
         },
@@ -465,9 +492,9 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{v1Url}}/shipments/EHG-20261029-JKTMUC/emissions",
+              "raw": "{{v1Url}}/shipments/EHG-20261110-JKTRTM/emissions",
               "host": ["{{v1Url}}"],
-              "path": ["shipments", "EHG-20261029-JKTMUC", "emissions"]
+              "path": ["shipments", "EHG-20261110-JKTRTM", "emissions"]
             }
           }
         }

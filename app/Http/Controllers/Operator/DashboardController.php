@@ -51,12 +51,14 @@ class DashboardController extends Controller
         $delayedCount = $delayedShipments->count();
         $onTimeCount = max(0, $totalShipments - $delayedCount);
         $onTimeRate = $totalShipments > 0 ? round(($onTimeCount / $totalShipments) * 100, 1) : 100.0;
+        $delayRate = $totalShipments > 0 ? round(($delayedCount / $totalShipments) * 100, 1) : 0.0;
 
         $stats = [
             'total_shipments' => $totalShipments,
             'in_transit' => $inTransit,
             'delivered' => $delivered,
             'delayed' => $delayedCount,
+            'delay_rate' => $delayRate,
             'critical_exceptions' => $openExceptionsCount,
             'open_exceptions' => $openExceptionsCount,
             'on_time_rate' => $onTimeRate,

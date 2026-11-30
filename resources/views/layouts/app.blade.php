@@ -18,7 +18,7 @@
         svg { max-width: 100%; display: inline-block; vertical-align: middle; }
     </style>
 </head>
-<body class="h-full flex antialiased text-[#0F172A] bg-[#F8FAFC]">
+<body class="h-full flex antialiased text-[#0F172A] bg-[#F8FAFC] overflow-x-hidden" x-data="{ mobileNavOpen: false }">
     @php
         $user = auth()->user();
         $isAdmin = $user->isAdmin();
@@ -31,12 +31,32 @@
         $navInactiveClass = 'text-white/90 hover:bg-white/15 hover:text-white';
     @endphp
 
-    <!-- Unified Role-Aware Ocean Gradient Sidebar -->
-    <aside class="w-64 bg-gradient-to-b from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white flex flex-col shrink-0 border-r border-teal-700/30 shadow-lg">
-        <div class="h-16 flex items-center px-6 border-b border-white/15">
+    <!-- Mobile Backdrop -->
+    <div x-cloak x-show="mobileNavOpen" x-transition.opacity
+         @click="mobileNavOpen = false"
+         class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs lg:hidden print:hidden"></div>
+
+    <!-- Unified Role-Aware Ocean Gradient Sidebar (Desktop fixed + Mobile slide drawer) -->
+    <aside :class="mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+           class="fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white flex flex-col shrink-0 border-r border-teal-700/30 shadow-xl transition-transform duration-200 ease-out lg:static lg:shadow-lg print:hidden">
+        <div class="h-16 flex items-center justify-between px-6 border-b border-white/15">
             <a href="{{ $portalHomeUrl }}" class="flex items-center gap-2">
                 <x-logo class="h-8 w-auto" :light="true" />
             </a>
+            <button type="button" @click="mobileNavOpen = false"
+                    class="lg:hidden p-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/15 cursor-pointer"
+                    aria-label="{{ __('Close navigation menu') }}">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Mobile Quick Search Inside Drawer -->
+        <div class="px-4 pt-3 pb-1 sm:hidden">
+            <form action="{{ route('tracking.index') }}" method="GET" class="relative flex items-center">
+                <input type="text" name="tracking_number" placeholder="{{ __('Search tracking #, item, or HS code...') }}"
+                       class="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white/15 border border-white/25 text-white placeholder-sky-100/80 focus:bg-white focus:text-slate-900 focus:outline-none">
+                <svg class="w-3.5 h-3.5 text-sky-100 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </form>
         </div>
 
         <!-- Role Identity Badge Panel -->
@@ -194,15 +214,20 @@
     </aside>
 
     <!-- Main Workspace Area -->
-    <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+    <div class="flex-1 flex flex-col min-w-0 overflow-y-auto print:overflow-visible">
         <!-- Unified Topbar -->
-        <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-2xs">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
+        <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3 sticky top-0 z-30 shadow-2xs print:hidden">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                <button type="button" @click="mobileNavOpen = !mobileNavOpen"
+                        class="lg:hidden p-2 rounded-xl text-slate-600 hover:text-brand-sky hover:bg-slate-100 border border-slate-200 cursor-pointer shrink-0"
+                        aria-label="{{ __('Open navigation menu') }}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
                 @php $resolvedHeader = isset($header) ? __(trim(strip_tags((string) $header))) : __('Dashboard'); @endphp
-                <h1 class="text-base sm:text-lg xl:text-xl font-extrabold text-slate-900 tracking-tight truncate" title="{{ $resolvedHeader }}">{{ $resolvedHeader }}</h1>
+                <h1 class="text-sm sm:text-lg xl:text-xl font-extrabold text-slate-900 tracking-tight truncate" title="{{ $resolvedHeader }}">{{ $resolvedHeader }}</h1>
             </div>
 
-            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
                 <a href="{{ $portalHomeUrl }}"
                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/90 transition-all shadow-2xs whitespace-nowrap shrink-0"
                    title="{{ __('Back to Landing Page') }}">
@@ -214,9 +239,9 @@
                 <x-language-switcher />
 
                 <!-- Role-Scoped Tracking Search -->
-                <form action="{{ route('tracking.index') }}" method="GET" class="relative flex items-center shrink-0">
+                <form action="{{ route('tracking.index') }}" method="GET" class="relative hidden sm:flex items-center shrink-0">
                     <input type="text" name="tracking_number" placeholder="{{ __('Search tracking #, item, or HS code...') }}"
-                           class="w-32 sm:w-44 lg:w-52 xl:w-64 pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-sky focus:border-brand-sky text-slate-800 transition-all">
+                           class="w-40 lg:w-52 xl:w-64 pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-sky focus:border-brand-sky text-slate-800 transition-all">
                     <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </form>
 
@@ -315,7 +340,7 @@
             </div>
         @endif
 
-        <main class="p-6 sm:p-8 flex-1">
+        <main class="p-4 sm:p-6 lg:p-8 flex-1 print:p-0">
             {{ $slot }}
         </main>
     </div>

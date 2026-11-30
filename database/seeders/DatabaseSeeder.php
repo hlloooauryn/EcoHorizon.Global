@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call(MasterReferenceSeeder::class);
 
         $seedDemo = app()->environment(['local', 'testing'])
-            || filter_var(env('SEED_DEMO_ON_EMPTY', false), FILTER_VALIDATE_BOOLEAN);
+            || (bool) config('auth.seed_demo_on_empty', false);
 
         if ($seedDemo) {
             $this->call(DemoSampleSeeder::class);

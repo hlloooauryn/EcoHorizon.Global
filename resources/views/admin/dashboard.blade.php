@@ -287,7 +287,7 @@
                     mode: 'fleet',
                     data: @json($mapShipments),
                     mapConfig: @json($mapConfig),
-                    detailUrlTemplate: "{{ route('shipments.show', '__NUMBER__') }}".replace('__NUMBER__', '') ? "{{ url('/tracking') }}/__NUMBER__" : null,
+                    detailUrlTemplate: "{{ url('/tracking') }}/__NUMBER__",
                     tileButtons: {
                         esri_satellite: 'adminMap_btnEsri',
                         google_satellite: 'adminMap_btnGoogle',

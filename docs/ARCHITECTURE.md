@@ -32,12 +32,21 @@ flowchart TD
         ApiV1Ctrl["Api/V1 ShipmentApiController & AuthApiController"]
     end
 
-    subgraph ServiceLayer ["Domain Services Layer"]
+    subgraph ServiceLayer ["Domain Services Layer (14 Services)"]
+        ShipmentSvc["ShipmentService\n(Booking, Weight kg-to-t, Manifests)"]
         LifecycleSvc["ShipmentLifecycleService\n(State Machine & Delivery Rules)"]
-        DistanceSvc["DistanceCalculationService\n(Haversine + Tortuosity Factors)"]
+        RoutingSvc["MultimodalRoutingService\n(Sea/Balanced/Air Leg Planner)"]
+        GeomSvc["RouteGeometryService\n(OSRM Road + Dijkstra Sea Graph)"]
+        DistanceSvc["DistanceCalculationService\n(Haversine + Mode Tortuosity)"]
         CarbonSvc["CarbonEmissionCalculatorService\n(GLEC Framework v3.0)"]
-        WeatherSvc["ExternalWeatherService\n(Open-Meteo API + Offline Resilient Cache)"]
-        TrackingGen["TrackingNumberGenerator\n(EHG-YYYYMMDD-XXXX Collision-Resistant)"]
+        EtaSvc["EtaService\n(Delay Detection & Severity Tiers)"]
+        ExceptionSvc["ExceptionService\n(OPEN -> INVESTIGATING -> RESOLVED)"]
+        TrackingSvc["TrackingService\n(Chronological Events & HS Search)"]
+        MapSvc["MapTelemetryService\n(Leaflet Payloads & Tile Config)"]
+        WeatherSvc["ExternalWeatherService\n(Open-Meteo API + Resilient Cache)"]
+        GeoSvc["GeocodingService\n(Geoapify + OSM Nominatim Fallback)"]
+        PortalSvc["PortalHostService\n(Host Role & Session Cookie Scoping)"]
+        TrackingGen["TrackingNumberGenerator\n(EHG-YYYYMMDD-XXXX Collision-Safe)"]
     end
 
     subgraph DataLayer ["Data Access & Persistence Layer"]
@@ -229,9 +238,14 @@ The platform queries live weather conditions at origin, destination, and transit
 - **WMO Code Translation**: Automatically converts WMO codes (0 = Clear sky, 61 = Rain, 95 = Thunderstorm, etc.) into human-readable descriptions, icons, and severity tags.
 - **Fail-Safe Offline Mode**: If the academic demonstration environment is disconnected from the internet or rate-limited, `ExternalWeatherService` gracefully falls back to deterministic, geographically plausible weather states without throwing unhandled exceptions or stalling the user interface.
 
-### 5.2. Esri World Imagery & Leaflet.js
-- Maps are rendered in the browser using Leaflet.js (`v1.9.4`) with high-resolution satellite tiles from Esri World Imagery (`&copy; Esri &mdash; Earthstar Geographics`) and optional Carto Voyager vector styling.
-- Polylines dynamically connect origin, transit hubs, and destination coordinates with color-coded modes (Blue for Sea, Pink for Air, Orange for Land, Green for Delivered, Red for Delayed).
+### 5.2. Leaflet.js GIS, OpenStreetMap, Esri Imagery, OSRM & Geocoding
+- Maps render in-browser via Leaflet.js (`v1.9.4`) supporting three switchable basemaps with visible official attribution:
+  - **Esri World Imagery** (`&copy; Esri — Earthstar Geographics`) + Esri Reference Boundaries
+  - **Google Maps Satellite Hybrid** (`&copy; Google Maps Satellite`)
+  - **OpenStreetMap Standard Vector** (`&copy; OpenStreetMap contributors`, served from `tile.openstreetmap.org`)
+- Overland leg geometries query the OSRM driving router (`router.project-osrm.org`) with persistent cache and corridor fallback; ocean lanes follow a curated maritime waypoint graph using shortest-path Dijkstra + Pacific antimeridian segmentation (`±180°`).
+- Address/hub search uses `GeocodingService` (Geoapify primary via `.env` `GEOAPIFY_API_KEY` + OpenStreetMap Nominatim fallback) caching only valid non-empty results.
+- Global ETA delay grace periods and severity thresholds (`0–6h LOW`, `>6–24h MEDIUM`, `>24–72h HIGH`, `>72h CRITICAL`) are stored dynamically in `system_settings` and administered via `SystemSetting` and `DelayThresholdController`.
 
 ---
 

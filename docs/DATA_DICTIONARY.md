@@ -23,6 +23,7 @@ The database design adheres to 3NF (Third Normal Form) principles with strict re
 | **`delivery_exceptions`** | Operational disruptions, weather delays, and customs hold records with ETA impact. | `id` (BIGINT UNSIGNED) | 15 |
 | **`notifications`** | In-app user notifications for milestone alerts and exception updates. | `id` (BIGINT UNSIGNED) | 8 |
 | **`audit_logs`** | Complete regulatory and compliance audit trail tracking model state changes. | `id` (BIGINT UNSIGNED) | 11 |
+| **`system_settings`** | Runtime configurable platform rules (delay grace tolerance and severity brackets). | `id` (BIGINT UNSIGNED) | 9 |
 
 ---
 
@@ -167,7 +168,7 @@ The core entity capturing end-to-end multimodal consignments, cargo specs, parti
 | `receiver_email` | `VARCHAR(255)` | Yes | `NULL` | None | Consignee notification email. |
 | `receiver_address` | `TEXT` | No | None | None | Delivery destination address. |
 | `cargo_description` | `VARCHAR(255)` | No | None | None | Cargo description (e.g. "Precision Electronics", "Automotive Parts"). |
-| `cargo_weight_tonnes` | `DECIMAL(10, 3)` | No | None | None | Cargo net/gross weight in metric tonnes. |
+| `cargo_weight_tonnes` | `DECIMAL(12, 4)` | No | None | None | Cargo net/gross weight stored in metric tonnes (converted cleanly from primary `kg` input with 0.1 kg precision). |
 | `cargo_volume_cbm` | `DECIMAL(10, 3)` | Yes | `NULL` | None | Cargo volume in cubic meters ($\text{m}^3$). |
 | `package_count` | `INT` | No | `1` | None | Quantity of packages/pallets/containers. |
 | `package_type` | `VARCHAR(255)` | No | `'Standard Pallets'` | None | Packaging format (e.g. 40ft Container, Euro Pallets, Wooden Crates). |
@@ -317,6 +318,24 @@ Provides an immutable compliance trail of state modifications and sensitive oper
 | `user_agent` | `TEXT` | Yes | `NULL` | None | Browser user-agent header string. |
 | `description` | `VARCHAR(255)` | No | None | None | Concise audit narrative for administrative review. |
 | `created_at` | `TIMESTAMP` | No | `CURRENT_TIMESTAMP` | Index | Immutable timestamp of the audit entry. |
+
+---
+
+### 2.14. `system_settings`
+Stores runtime-editable governance configurations such as global ETA delay grace thresholds and automatic severity escalation brackets.
+
+| Column Name | Data Type | Nullable | Default | Constraints & Indexes | Business Purpose |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `id` | `BIGINT UNSIGNED` | No | Auto-increment | Primary Key | Unique setting identifier. |
+| `key` | `VARCHAR(100)` | No | None | Unique Index | Configuration key (`delay_grace_hours`, `delay_low_max_hours`, `delay_medium_max_hours`, `delay_high_max_hours`). |
+| `value` | `TEXT` | Yes | `NULL` | None | Serialized scalar rule value. |
+| `type` | `VARCHAR(30)` | No | `'integer'` | None | Expected cast type (`integer`, `string`, `boolean`). |
+| `group` | `VARCHAR(60)` | No | `'delay_thresholds'` | Index | Logical governance settings section. |
+| `label` | `VARCHAR(150)` | No | None | None | Human-readable label shown in Admin settings UI. |
+| `description` | `TEXT` | Yes | `NULL` | None | Operational explanation of rule behavior. |
+| `updated_by` | `BIGINT UNSIGNED` | Yes | `NULL` | Foreign Key -> `users(id)` ON DELETE SET NULL | Administrator who last modified the rule. |
+| `created_at` | `TIMESTAMP` | Yes | `NULL` | None | Record creation timestamp. |
+| `updated_at` | `TIMESTAMP` | Yes | `NULL` | None | Last configuration modification timestamp. |
 
 ---
 

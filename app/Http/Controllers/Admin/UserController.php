@@ -61,15 +61,16 @@ class UserController extends Controller
             'status' => ['required', 'string', 'in:active,suspended'],
         ]);
 
-        $user = User::create([
+        $user = new User([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'role' => $validated['role'],
             'company_name' => $validated['company_name'] ?? null,
             'phone' => $validated['phone'] ?? null,
             'status' => $validated['status'],
         ]);
+        $user->role = $validated['role'];
+        $user->save();
 
         AuditLog::log('CREATE', $user, "Created user {$user->email} with role {$user->role}.", null, $user->toArray());
 
@@ -92,6 +93,21 @@ class UserController extends Controller
             'status' => ['required', 'string', 'in:active,suspended'],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
+
+        if ($user->id === auth()->id() && ($validated['role'] !== 'admin' || $validated['status'] !== 'active')) {
+            return back()->withInput()->with('error', __('You cannot downgrade or suspend your own administrator account.'));
+        }
+
+        if ($user->role === 'admin' && ($validated['role'] !== 'admin' || $validated['status'] !== 'active')) {
+            $otherActiveAdmins = User::where('role', 'admin')
+                ->where('status', 'active')
+                ->where('id', '!=', $user->id)
+                ->exists();
+
+            if (!$otherActiveAdmins) {
+                return back()->withInput()->with('error', __('Cannot demote or suspend the last active administrator account.'));
+            }
+        }
 
         $old = $user->toArray();
 
@@ -120,10 +136,29 @@ class UserController extends Controller
         }
 
         $old = $user->status;
-        $user->status = $user->status === 'active' ? 'suspended' : 'active';
+        $nextStatus = $old === 'active' ? 'suspended' : 'active';
+
+        if ($user->role === 'admin' && $nextStatus === 'suspended') {
+            $otherActiveAdmins = User::where('role', 'admin')
+                ->where('status', 'active')
+                ->where('id', '!=', $user->id)
+                ->exists();
+
+            if (!$otherActiveAdmins) {
+                return back()->with('error', __('Cannot suspend the last active administrator account.'));
+            }
+        }
+
+        $user->status = $nextStatus;
         $user->save();
 
-        AuditLog::log('UPDATE', $user, "Changed status of {$user->email} from {$old} to {$user->status}.");
+        AuditLog::log(
+            'UPDATE',
+            $user,
+            "Changed status of {$user->email} from {$old} to {$user->status}.",
+            ['status' => $old],
+            ['status' => $user->status]
+        );
 
         return back()->with('success', __('User status updated to :status.', ['status' => $user->status]));
     }

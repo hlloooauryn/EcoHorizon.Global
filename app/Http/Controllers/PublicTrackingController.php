@@ -101,9 +101,16 @@ class PublicTrackingController extends Controller
                 'transportLegs' => fn($query) => $query->orderBy('sequence_number', 'asc')->with(['originLocation', 'destinationLocation', 'emissionFactor']),
                 'trackingEvents' => fn($query) => $query->where('is_customer_visible', true)->orderBy('event_time', 'asc')->orderBy('id', 'asc'),
                 'deliveryExceptions' => fn($query) => $query->where('is_customer_visible', true)->orderBy('created_at', 'desc'),
+                'activeExceptions' => fn($query) => $query->where('is_customer_visible', true)->orderBy('created_at', 'desc'),
                 'items',
             ])
-            ->firstOrFail();
+            ->first();
+
+        if (!$shipment) {
+            return redirect(route('home') . '#track-bar')
+                ->with('error', __('No shipment found matching tracking reference \':code\'. Please verify your code and try again.', ['code' => $cleanTracking]))
+                ->withInput(['tracking_number' => $cleanTracking]);
+        }
 
         $telemetry = MapTelemetryService::buildShipmentDetailTelemetry($shipment, true);
         $weatherData = $telemetry['weatherData'];

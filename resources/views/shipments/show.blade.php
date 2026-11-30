@@ -31,20 +31,6 @@
 
     <div class="space-y-6">
 
-        <!-- Flash Alerts -->
-        @if(session('success'))
-            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 shadow-2xs">
-                <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                <span>{{ session('success') }}</span>
-            </div>
-        @endif
-        @if(session('error') || $errors->any())
-            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2 shadow-2xs">
-                <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                <span>{{ session('error') ?? $errors->first() }}</span>
-            </div>
-        @endif
-
         <!-- Compact 5-Stage Horizontal Status Stepper -->
         <div class="bg-white px-5 py-3 rounded-2xl border border-slate-200/90 shadow-2xs">
             <div class="flex items-center justify-between gap-1">
@@ -90,17 +76,29 @@
                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">
                             {{ __($shipment->serviceLevel->name) }}
                         </span>
-                        @if($shipment->isDelayed())
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                                {{ __('Schedule Delayed') }}
+                        @php $delayMeta = $shipment->delayMeta(auth()->user()->isCustomer()); @endphp
+                        @if($delayMeta['is_delayed'])
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                <span>{{ __('Schedule Delayed') }}</span>
+                                @if($delayMeta['delay_hours'] > 0)
+                                    <span class="font-mono">+{{ $delayMeta['delay_hours'] }}h</span>
+                                @endif
+                                @if($delayMeta['severity'])
+                                    <span class="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-white/80 text-amber-900 border border-amber-300">{{ $delayMeta['severity'] }}</span>
+                                @endif
                             </span>
                         @endif
                     </div>
 
-                    @if($delayReason = $shipment->delayReasonSummary(auth()->user()->isCustomer()))
-                        <div class="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                            <span class="font-bold uppercase tracking-wider text-[10px] mr-1">{{ __('Delay Reason:') }}</span>
-                            <span>{{ $delayReason }}</span>
+                    @if($delayMeta['is_delayed'] && $delayMeta['reason'])
+                        <div class="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                            <div>
+                                <span class="font-bold uppercase tracking-wider text-[10px] mr-1">{{ __('Delay Reason:') }}</span>
+                                <span>{{ $delayMeta['reason'] }}</span>
+                            </div>
+                            <div class="text-[10px] font-mono text-amber-800/90">
+                                {{ __('Active Thresholds:') }} {{ $delayMeta['threshold_rule'] }}
+                            </div>
                         </div>
                     @endif
 
@@ -183,6 +181,9 @@
                         </div>
                         <div class="text-[10px] text-sky-50/90 truncate">
                             {{ $weatherData['wind_speed_kmh'] }} km/h &bull; {{ $weatherData['city'] ?? $weatherData['location_name'] }}
+                        </div>
+                        <div class="text-[9px] text-sky-100/80 mt-0.5 leading-tight">
+                            {{ __('Advisory observation only — not an automated delay guarantee.') }}
                         </div>
                     </div>
                 @endif
@@ -554,6 +555,11 @@
                                     <input type="number" step="any" name="longitude" value="{{ $shipment->originLocation?->longitude }}" placeholder="{{ __('Longitude (e.g. 106.8833)') }}" class="w-full py-1.5 px-2 text-xs font-mono rounded-lg border border-slate-300">
                                 </div>
                                 <textarea name="description" required rows="2" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300" placeholder="{{ __('Event description...') }}"></textarea>
+                                <label class="inline-flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer">
+                                    <input type="hidden" name="is_customer_visible" value="0">
+                                    <input type="checkbox" name="is_customer_visible" value="1" checked class="rounded border-slate-300 text-brand-sky focus:ring-brand-sky">
+                                    <span>{{ __('Visible to Customer portal & public tracking') }}</span>
+                                </label>
                                 <button type="submit" class="cursor-pointer w-full py-2 rounded-xl text-xs font-bold text-white bg-brand-sky hover:bg-sky-700">{{ __('Log Tracking Milestone') }}</button>
                             </form>
 
@@ -579,6 +585,11 @@
                                 </div>
                                 <input type="number" name="impact_on_eta_hours" value="24" min="0" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300" placeholder="{{ __('ETA impact (hours)') }}">
                                 <textarea name="description" required rows="2" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300" placeholder="{{ __('Disruption description...') }}"></textarea>
+                                <label class="inline-flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer">
+                                    <input type="hidden" name="is_customer_visible" value="0">
+                                    <input type="checkbox" name="is_customer_visible" value="1" checked class="rounded border-slate-300 text-amber-600 focus:ring-amber-500">
+                                    <span>{{ __('Visible to Customer portal & public tracking') }}</span>
+                                </label>
                                 <button type="submit" class="cursor-pointer w-full py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700">{{ __('Log Exception & Update Status') }}</button>
                             </form>
                         </div>

@@ -38,19 +38,26 @@ class GeocodingService
         $ttl = max(60, (int) config('services.geocoding.cache_ttl', 3600));
         $cacheKey = 'geocode_search_' . md5($provider . '|' . mb_strtolower($cleanQuery) . '|' . $limit);
 
-        return Cache::remember($cacheKey, $ttl, function () use ($cleanQuery, $limit, $provider) {
-            $results = [];
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && !empty($cached)) {
+            return $cached;
+        }
 
-            if ($provider === 'geoapify' && !empty(config('services.geocoding.geoapify_key'))) {
-                $results = $this->searchGeoapify($cleanQuery, $limit);
-            }
+        $results = [];
 
-            if (empty($results)) {
-                $results = $this->searchNominatim($cleanQuery, $limit);
-            }
+        if ($provider === 'geoapify' && !empty(config('services.geocoding.geoapify_key'))) {
+            $results = $this->searchGeoapify($cleanQuery, $limit);
+        }
 
-            return $results;
-        });
+        if (empty($results)) {
+            $results = $this->searchNominatim($cleanQuery, $limit);
+        }
+
+        if (!empty($results)) {
+            Cache::put($cacheKey, $results, $ttl);
+        }
+
+        return $results;
     }
 
     /**

@@ -5,27 +5,6 @@
 
     <div class="space-y-6">
 
-        <!-- Flash Session Alerts (Instant Feedback) -->
-        @if(session('success'))
-            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between shadow-2xs">
-                <div class="flex items-center gap-2">
-                    <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                    <span>{{ session('success') }}</span>
-                </div>
-                <span class="text-[10px] uppercase font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded">{{ __('Updated') }}</span>
-            </div>
-        @endif
-
-        @if(session('error') || $errors->any())
-            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between shadow-2xs">
-                <div class="flex items-center gap-2">
-                    <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    <span>{{ session('error') ?? $errors->first() }}</span>
-                </div>
-                <span class="text-[10px] uppercase font-bold text-rose-700 bg-rose-100/80 px-2 py-0.5 rounded">{{ __('Attention') }}</span>
-            </div>
-        @endif
-
         @if($shipment)
             <!-- ===================================================================== -->
             <!-- CONSIGNMENT OVERVIEW, ACTION SHORTCUTS & SEARCH                      -->
@@ -42,18 +21,30 @@
                                 {{ __($shipment->serviceLevel->name ?? 'Standard Freight') }}
                             </span>
 
-                            @if($shipment->isDelayed())
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                            @php $delayMeta = $shipment->delayMeta(auth()->user()->isCustomer()); @endphp
+                            @if($delayMeta['is_delayed'])
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
                                     <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    {{ __('Schedule Delayed') }}
+                                    <span>{{ __('Schedule Delayed') }}</span>
+                                    @if($delayMeta['delay_hours'] > 0)
+                                        <span class="font-mono">+{{ $delayMeta['delay_hours'] }}h</span>
+                                    @endif
+                                    @if($delayMeta['severity'])
+                                        <span class="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-white text-amber-900 border border-amber-300">{{ $delayMeta['severity'] }}</span>
+                                    @endif
                                 </span>
                             @endif
                         </div>
 
-                        @if($delayReason = $shipment->delayReasonSummary(auth()->user()->isCustomer()))
-                            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                                <span class="font-bold uppercase tracking-wider text-[10px] mr-1">{{ __('Delay Reason:') }}</span>
-                                <span>{{ $delayReason }}</span>
+                        @if($delayMeta['is_delayed'] && $delayMeta['reason'])
+                            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                                <div>
+                                    <span class="font-bold uppercase tracking-wider text-[10px] mr-1">{{ __('Delay Reason:') }}</span>
+                                    <span>{{ $delayMeta['reason'] }}</span>
+                                </div>
+                                <div class="text-[10px] font-mono text-amber-800/90">
+                                    {{ __('Active Thresholds:') }} {{ $delayMeta['threshold_rule'] }}
+                                </div>
                             </div>
                         @endif
 
@@ -174,6 +165,9 @@
                         <div class="text-[10px] text-sky-50/90 font-mono flex items-center justify-between mt-0.5">
                             <span class="truncate max-w-[100px]">{{ $weatherData['city'] ?? $shipment->destinationLocation->city ?? __('Dest Hub') }}</span>
                             <span>{{ isset($weatherData['wind_speed_kmh']) ? round($weatherData['wind_speed_kmh'], 0) : '14' }} km/h</span>
+                        </div>
+                        <div class="text-[9px] text-sky-100/80 mt-0.5 leading-tight">
+                            {{ __('Advisory observation only — not an automated delay guarantee.') }}
                         </div>
                     </div>
                 </div>

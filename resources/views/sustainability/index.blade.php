@@ -51,9 +51,9 @@
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('Total Freight Payload') }}</span>
                 <div class="text-2xl font-extrabold text-slate-900 mt-1">
-                    {{ number_format($totalCargoTonnes, 1) }} <span class="text-xs font-normal">{{ __('tonnes') }}</span>
+                    {{ number_format(round($totalCargoTonnes * 1000, 1)) }} <span class="text-xs font-normal">kg</span>
                 </div>
-                <div class="text-xs text-slate-500 mt-0.5">{{ __('Industrial goods') }}</div>
+                <div class="text-xs text-slate-500 mt-0.5">{{ number_format($totalCargoTonnes, 2) }} t &bull; {{ __('Industrial goods') }}</div>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-sky-200 bg-sky-50/20 shadow-2xs">

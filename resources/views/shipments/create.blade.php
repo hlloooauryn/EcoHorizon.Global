@@ -471,11 +471,20 @@
         </form>
     </div>
 
+    @php
+        $dbModeFactors = [
+            'sea' => (float) ($emissionFactors->where('transport_mode', 'sea')->firstWhere('is_default', true)?->factor_g_per_tonne_km ?? $emissionFactors->firstWhere('transport_mode', 'sea')?->factor_g_per_tonne_km ?? 16.14),
+            'land' => (float) ($emissionFactors->where('transport_mode', 'land')->firstWhere('is_default', true)?->factor_g_per_tonne_km ?? $emissionFactors->firstWhere('transport_mode', 'land')?->factor_g_per_tonne_km ?? 62.0),
+            'air' => (float) ($emissionFactors->where('transport_mode', 'air')->firstWhere('is_default', true)?->factor_g_per_tonne_km ?? $emissionFactors->firstWhere('transport_mode', 'air')?->factor_g_per_tonne_km ?? 512.0),
+        ];
+    @endphp
+
     <script>
         function shipmentCreateWizard() {
             const locations = @json($locations);
             const customers = @json($customers);
             const serviceLevels = @json($serviceLevels);
+            const dbModeFactors = @json($dbModeFactors);
             const knownDialCodes = ['+971', '+966', '+852', '+62', '+65', '+60', '+81', '+82', '+86', '+61', '+31', '+49', '+32', '+44', '+55', '+33', '+66', '+84', '+91', '+1'];
             const countryToDial = {
                 'Indonesia': '+62', 'Germany': '+49', 'Netherlands': '+31', 'Singapore': '+65',
@@ -575,9 +584,9 @@
                     return this.previewOptionDist(this.destObj);
                 },
                 get tierFactorG() {
-                    if (this.shippingTier === 'air') return 512.0;
-                    if (this.shippingTier === 'balanced') return 62.0;
-                    return 16.14;
+                    if (this.shippingTier === 'air') return dbModeFactors.air;
+                    if (this.shippingTier === 'balanced') return dbModeFactors.land;
+                    return dbModeFactors.sea;
                 },
                 get calculatedCo2eKg() {
                     const wTonnes = this.parsedWeightKg / 1000;
@@ -631,7 +640,7 @@
                 previewOptionDist(loc) {
                     if (!this.originObj || !loc) return 0;
                     const base = this.haversine(parseFloat(this.originObj.latitude), parseFloat(this.originObj.longitude), parseFloat(loc.latitude), parseFloat(loc.longitude));
-                    const mult = this.shippingTier === 'air' ? 1.05 : 1.18;
+                    const mult = this.shippingTier === 'air' ? 1.05 : (this.shippingTier === 'balanced' ? 1.25 : 1.35);
                     return Math.round(base * mult);
                 },
                 previewOptionCo2(loc) {

@@ -25,11 +25,11 @@
     $guestHomeBase = rtrim(\App\Services\PortalHostService::publicLandingUrl(request()), '/');
 @endphp
     <!-- Top Navigation -->
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-all shadow-2xs">
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-all shadow-2xs print:hidden" x-data="{ mobileMenuOpen: false }">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
-            <div class="flex items-center justify-between h-16">
-                <a href="{{ $guestHomeBase }}/" class="group transition-transform hover:scale-[1.01]">
-                    <x-logo class="h-9 w-auto" />
+            <div class="flex items-center justify-between h-16 gap-2">
+                <a href="{{ $guestHomeBase }}/" class="group transition-transform hover:scale-[1.01] shrink-0">
+                    <x-logo class="h-8 sm:h-9 w-auto" />
                 </a>
 
                 <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
@@ -45,26 +45,42 @@
                     </a>
                 </nav>
 
-                <!-- Single Switcher + Auth CTA -->
-                <div class="flex items-center gap-3">
+                <!-- Single Switcher + Auth CTA + Mobile Menu Toggle -->
+                <div class="flex items-center gap-2 sm:gap-3">
                     <x-language-switcher />
 
                     @auth
                         <a href="{{ route('dashboard') }}"
-                           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-brand-navy text-white hover:bg-slate-800 transition-colors shadow-sm">
-                            <span>{{ __('Portal Dashboard') }}</span>
+                           class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-brand-navy text-white hover:bg-slate-800 transition-colors shadow-sm">
+                            <span class="hidden sm:inline">{{ __('Portal Dashboard') }}</span>
+                            <span class="sm:hidden">{{ __('Portal') }}</span>
                             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-brand-sky text-white">
                                 {{ __(auth()->user()->role_display_name) }}
                             </span>
                         </a>
                     @else
                         <a href="{{ route('login') }}"
-                           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-brand-sky text-white hover:bg-sky-700 transition-all shadow-sm shadow-sky-600/20">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
-                            {{ __('Portal Sign In') }}
+                           class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-brand-sky text-white hover:bg-sky-700 transition-all shadow-sm shadow-sky-600/20">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                            <span class="hidden sm:inline">{{ __('Portal Sign In') }}</span>
+                            <span class="sm:hidden">{{ __('Sign In') }}</span>
                         </a>
                     @endauth
+
+                    <button type="button" @click="mobileMenuOpen = !mobileMenuOpen"
+                            class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200 cursor-pointer"
+                            aria-label="{{ __('Toggle navigation menu') }}">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
                 </div>
+            </div>
+
+            <!-- Mobile Dropdown Links -->
+            <div x-cloak x-show="mobileMenuOpen" x-transition class="md:hidden pb-3 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs font-semibold text-slate-700">
+                <a href="{{ $guestHomeBase }}/#track-bar" @click="mobileMenuOpen = false" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 hover:text-brand-sky">{{ __('Track Shipment') }}</a>
+                <a href="{{ $guestHomeBase }}/#multimodal" @click="mobileMenuOpen = false; window.dispatchEvent(new CustomEvent('switch-to-modes'))" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 hover:text-brand-sky">{{ __('Multimodal Modes') }}</a>
+                <a href="{{ $guestHomeBase }}/#multimodal" @click="mobileMenuOpen = false; window.dispatchEvent(new CustomEvent('switch-to-sla'))" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-sky-50 hover:text-brand-sky">{{ __('Service Levels') }}</a>
+                <a href="{{ $guestHomeBase }}/#sustainability" @click="mobileMenuOpen = false" class="px-3 py-2 rounded-xl bg-emerald-50/60 text-emerald-700 hover:bg-emerald-100">{{ __('Sustainability (CO₂e)') }}</a>
             </div>
         </div>
     </header>

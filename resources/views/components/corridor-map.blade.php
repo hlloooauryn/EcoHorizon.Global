@@ -25,7 +25,7 @@
         </div>
     @endif
 
-    <div class="hidden sm:flex absolute bottom-3 right-3 z-20 bg-[#0284C7]/85 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full border border-white/25 pointer-events-none">
+    <div class="hidden sm:flex absolute top-14 right-3 z-20 bg-[#0284C7]/90 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full border border-white/25 pointer-events-none shadow-xs">
         {{ __('2-finger swipe to pan • Pinch to zoom') }}
     </div>
 

@@ -125,4 +125,18 @@ return [
         'default' => env('SAMPLE_USER_PASSWORD', 'password123'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Production Bootstrap & Seeding Flags (Config-Cache Safe)
+    |--------------------------------------------------------------------------
+    */
+
+    'initial_admin' => [
+        'name' => env('INITIAL_ADMIN_NAME', 'EcoHorizon Administrator'),
+        'email' => env('INITIAL_ADMIN_EMAIL', ''),
+        'password' => env('INITIAL_ADMIN_PASSWORD', ''),
+    ],
+
+    'seed_demo_on_empty' => filter_var(env('SEED_DEMO_ON_EMPTY', false), FILTER_VALIDATE_BOOLEAN),
+
 ];

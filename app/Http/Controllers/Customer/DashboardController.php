@@ -16,7 +16,14 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         $query = Shipment::where('customer_user_id', $user->id)
-            ->with(['originLocation', 'destinationLocation', 'serviceLevel', 'transportLegs', 'items', 'activeExceptions'])
+            ->with([
+                'originLocation',
+                'destinationLocation',
+                'serviceLevel',
+                'transportLegs',
+                'items',
+                'activeExceptions' => fn($q) => $q->where('is_customer_visible', true),
+            ])
             ->applyRegistryFilters($request);
 
         $shipments = $query->paginate(10)->withQueryString();
@@ -49,7 +56,12 @@ class DashboardController extends Controller
         ];
 
         $activeCustomerShipments = Shipment::where('customer_user_id', $user->id)
-            ->with(['originLocation', 'destinationLocation', 'serviceLevel', 'activeExceptions'])
+            ->with([
+                'originLocation',
+                'destinationLocation',
+                'serviceLevel',
+                'activeExceptions' => fn($q) => $q->where('is_customer_visible', true),
+            ])
             ->whereNotIn('current_status', ['DELIVERED', 'CANCELLED'])
             ->orderBy('updated_at', 'desc')
             ->take(8)

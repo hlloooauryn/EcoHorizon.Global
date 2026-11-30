@@ -112,8 +112,11 @@ class TrackingService
                     'user_id' => $shipment->customer_user_id,
                     'shipment_id' => $shipment->id,
                     'type' => 'STATUS_UPDATE',
-                    'title' => "Milestone: {$shipment->tracking_number}",
-                    'message' => "New tracking event at {$event->location_name}: {$event->description}",
+                    'title' => __('Milestone: :number', ['number' => $shipment->tracking_number]),
+                    'message' => __('New tracking event at :location: :description', [
+                        'location' => $event->location_name,
+                        'description' => $event->description,
+                    ]),
                 ]);
             }
 
@@ -170,9 +173,14 @@ class TrackingService
     /**
      * Retrieve chronological milestone timeline for a shipment.
      */
-    public function getChronologicalTimeline(Shipment $shipment): Collection
+    public function getChronologicalTimeline(Shipment $shipment, bool $customerVisibleOnly = false): Collection
     {
-        return $shipment->trackingEvents()->orderBy('event_time', 'asc')->get();
+        $query = $shipment->trackingEvents();
+        if ($customerVisibleOnly) {
+            $query->where('is_customer_visible', true);
+        }
+
+        return $query->orderBy('event_time', 'asc')->orderBy('id', 'asc')->get();
     }
 
     /**

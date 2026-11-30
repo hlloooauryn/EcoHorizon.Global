@@ -61,15 +61,16 @@ class AuthController extends Controller
             $fullPhone = trim(($validated['phone_country_code'] ?? '+62') . ' ' . $validated['phone_local']);
         }
 
-        $user = User::create([
+        $user = new User([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'company_name' => $validated['company_name'],
             'phone' => $fullPhone !== '' ? $fullPhone : null,
             'password' => $validated['password'],
-            'role' => 'customer',
             'status' => 'active',
         ]);
+        $user->role = 'customer';
+        $user->save();
 
         AuditLog::create([
             'user_id' => $user->id,

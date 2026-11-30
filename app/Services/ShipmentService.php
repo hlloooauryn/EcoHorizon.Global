@@ -3,9 +3,13 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\Location;
 use App\Models\Notification;
+use App\Models\ServiceLevel;
 use App\Models\Shipment;
 use App\Models\ShipmentItem;
+use App\Models\TrackingEvent;
+use App\Models\TransportLeg;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -241,108 +245,220 @@ class ShipmentService
         }
     }
     /**
-     * Create a new shipment with itemization, distance calculation, and audit logging.
+     * Unified multimodal shipment creation across Web and REST API flows.
+     * Handles weight normalization, manifest sub-items, leg routing, initial event, notification, and audit log.
      */
-    public function createShipment(array $data, ?User $actor = null): Shipment
+    public function createBookedShipment(array $validated, ?User $actor = null, bool $useMultimodalRouting = true): Shipment
     {
-        return DB::transaction(function () use ($data, $actor) {
-            if (empty($data['tracking_number'])) {
-                $data['tracking_number'] = TrackingNumberGenerator::generate();
+        return DB::transaction(function () use ($validated, $actor, $useMultimodalRouting) {
+            $trackingNumber = TrackingNumberGenerator::generate();
+
+            $specialInstructions = self::formatHandlingInstructions(
+                $validated['handling_tags'] ?? [],
+                $validated['special_instructions'] ?? null
+            );
+            $cargoWeightTonnes = self::resolveCargoWeightTonnes($validated);
+
+            $customerAccount = !empty($validated['customer_user_id']) ? User::find($validated['customer_user_id']) : null;
+            $senderBusinessName = trim((string) ($validated['sender_business_name'] ?? ''));
+            $senderContactName = trim((string) ($validated['sender_contact_name'] ?? ''));
+            $senderEmail = $validated['sender_email'] ?? null;
+
+            if ($senderBusinessName === '') {
+                $senderBusinessName = $customerAccount
+                    ? ($customerAccount->company_name ?: $customerAccount->name)
+                    : __('Guest Consignment');
+            }
+            if ($senderContactName === '') {
+                $senderContactName = $customerAccount ? $customerAccount->name : __('Guest Shipper');
+            }
+            if (empty($senderEmail) && $customerAccount) {
+                $senderEmail = $customerAccount->email;
             }
 
-            $itemsData = $data['items'] ?? [];
-            unset($data['items']);
+            $originLoc = Location::find($validated['origin_location_id']);
+            $destLoc = Location::find($validated['destination_location_id']);
 
-            $shipment = Shipment::create($data);
-
-            // Populate shipment items if provided
-            if (!empty($itemsData)) {
-                foreach ($itemsData as $item) {
-                    $shipment->items()->create([
-                        'item_description' => $item['item_description'] ?? 'Cargo Package',
-                        'quantity' => $item['quantity'] ?? 1,
-                        'weight_kg' => $item['weight_kg'] ?? 100.0,
-                        'volume_cbm' => $item['volume_cbm'] ?? null,
-                        'package_type' => $item['package_type'] ?? 'Box',
-                        'hs_code' => $item['hs_code'] ?? null,
-                    ]);
+            $resolvedDestinationType = $validated['destination_type'] ?? null;
+            if (empty($resolvedDestinationType)) {
+                $serviceLevelModel = ServiceLevel::find($validated['service_level_id']);
+                if ($serviceLevelModel && in_array($serviceLevelModel->code, ['DOOR_TO_PORT', 'PORT_TO_PORT'], true)) {
+                    $resolvedDestinationType = $destLoc?->type === 'airport' ? 'airport_terminal' : 'seaport_terminal';
+                } else {
+                    $resolvedDestinationType = 'business_warehouse';
                 }
-            } else {
-                $shipment->items()->create([
-                    'item_description' => $shipment->cargo_description ?: 'General Freight Consignment',
-                    'quantity' => $shipment->package_count ?: 1,
-                    'weight_kg' => ($shipment->cargo_weight_tonnes ?: 1.0) * 1000,
-                    'volume_cbm' => $shipment->cargo_volume_cbm ?: 2.5,
-                    'package_type' => $shipment->package_type ?: 'Pallets',
-                ]);
             }
 
-            // Create initial CREATED tracking event
-            $shipment->trackingEvents()->create([
-                'event_time' => now(),
-                'event_type' => 'CREATED',
-                'status_after_event' => 'CREATED',
-                'location_name' => $shipment->originLocation?->name ?? 'Origin Facility',
-                'latitude' => $shipment->originLocation?->latitude,
-                'longitude' => $shipment->originLocation?->longitude,
-                'description' => 'Consignment record generated in EcoHorizon Global registry.',
-                'recorded_by_user_id' => $actor?->id,
-                'is_customer_visible' => true,
+            $shipment = Shipment::create([
+                'tracking_number' => $trackingNumber,
+                'customer_user_id' => $validated['customer_user_id'] ?? null,
+                'assigned_operator_id' => $validated['assigned_operator_id'] ?? $actor?->id,
+                'service_level_id' => $validated['service_level_id'],
+                'destination_type' => $resolvedDestinationType,
+                'origin_location_id' => $validated['origin_location_id'],
+                'destination_location_id' => $validated['destination_location_id'],
+                'sender_business_name' => $senderBusinessName,
+                'sender_contact_name' => $senderContactName,
+                'sender_phone' => $validated['sender_phone'],
+                'sender_email' => $senderEmail,
+                'sender_address' => $validated['sender_address'],
+                'receiver_business_name' => $validated['receiver_business_name'],
+                'receiver_contact_name' => $validated['receiver_contact_name'],
+                'receiver_phone' => $validated['receiver_phone'],
+                'receiver_email' => $validated['receiver_email'] ?? null,
+                'receiver_address' => $validated['receiver_address'],
+                'cargo_description' => $validated['cargo_description'],
+                'cargo_weight_tonnes' => $cargoWeightTonnes,
+                'cargo_volume_cbm' => $validated['cargo_volume_cbm'] ?? null,
+                'package_count' => $validated['package_count'],
+                'package_type' => $validated['package_type'],
+                'special_instructions' => $specialInstructions,
+                'current_status' => 'BOOKED',
+                'eta' => $validated['eta'] ?? null,
+                'original_eta' => $validated['eta'] ?? null,
             ]);
 
-            // Audit log
-            if ($actor) {
-                AuditLog::create([
-                    'user_id' => $actor->id,
-                    'action' => 'CREATE_SHIPMENT',
-                    'auditable_type' => Shipment::class,
-                    'auditable_id' => $shipment->id,
-                    'description' => "Created shipment {$shipment->tracking_number}",
-                    'created_at' => now(),
+            self::syncShipmentItems($shipment, $validated['items'] ?? [], false, true);
+
+            $shippingTier = (string) ($validated['shipping_tier'] ?? $validated['initial_leg_mode'] ?? 'sea');
+            $fallbackMode = match ($shippingTier) {
+                'air', 'express_air' => 'air',
+                'balanced', 'land' => 'land',
+                default => 'sea',
+            };
+            $initialLegMode = $validated['initial_leg_mode'] ?? $fallbackMode;
+
+            $createdLegs = [];
+            if ($useMultimodalRouting) {
+                $createdLegs = MultimodalRoutingService::createOptimizedLegs($shipment, $shippingTier);
+            }
+
+            $firstLeg = $createdLegs[0] ?? null;
+            if (!$firstLeg) {
+                $distanceKm = (float) ($validated['initial_distance_km'] ?? 0);
+                if ($distanceKm <= 0 && $originLoc && $destLoc) {
+                    $distanceKm = DistanceCalculationService::calculate(
+                        $originLoc->latitude,
+                        $originLoc->longitude,
+                        $destLoc->latitude,
+                        $destLoc->longitude,
+                        $initialLegMode
+                    );
+                }
+
+                $firstLeg = TransportLeg::create([
+                    'shipment_id' => $shipment->id,
+                    'sequence_number' => 1,
+                    'transport_mode' => $initialLegMode,
+                    'origin_location_id' => $validated['origin_location_id'],
+                    'destination_location_id' => $validated['destination_location_id'],
+                    'carrier_name' => !empty($validated['initial_carrier_name'])
+                        ? $validated['initial_carrier_name']
+                        : MultimodalRoutingService::resolveActiveCarrier($initialLegMode),
+                    'transport_reference' => $validated['initial_transport_reference'] ?? null,
+                    'distance_km' => $distanceKm,
+                    'distance_source' => 'calculated_haversine',
+                    'emission_factor_id' => $validated['initial_emission_factor_id'] ?? null,
+                    'status' => 'PENDING',
+                ]);
+
+                CarbonEmissionCalculatorService::recalculateShipmentEmissions($shipment);
+                $createdLegs = [$firstLeg];
+            }
+
+            $shipment->loadMissing('serviceLevel');
+
+            TrackingEvent::create([
+                'shipment_id' => $shipment->id,
+                'transport_leg_id' => $firstLeg->id,
+                'event_type' => 'BOOKED',
+                'status_after_event' => 'BOOKED',
+                'event_time' => now(),
+                'location_name' => $originLoc?->name ?? __('Origin Facility'),
+                'latitude' => $originLoc?->latitude,
+                'longitude' => $originLoc?->longitude,
+                'description' => "Shipment booking confirmed with {$shipment->serviceLevel?->name}. Carrier {$firstLeg->carrier_name} assigned on initial leg.",
+                'recorded_by_user_id' => $actor?->id,
+            ]);
+
+            if ($shipment->customer_user_id) {
+                Notification::create([
+                    'user_id' => $shipment->customer_user_id,
+                    'shipment_id' => $shipment->id,
+                    'type' => 'SHIPMENT_BOOKED',
+                    'title' => __('Shipment Booked: :number', ['number' => $shipment->tracking_number]),
+                    'message' => __('Your shipment from :origin to :destination has been booked. Use tracking number :number to monitor progress or print your digital receipt.', [
+                        'origin' => $originLoc?->city ?? $originLoc?->name ?? 'Origin',
+                        'destination' => $destLoc?->city ?? $destLoc?->name ?? 'Destination',
+                        'number' => $shipment->tracking_number,
+                    ]),
+                    'is_read' => false,
                 ]);
             }
 
-            return $shipment->fresh(['originLocation', 'destinationLocation', 'serviceLevel', 'items']);
+            AuditLog::log(
+                'CREATE',
+                $shipment,
+                "Created shipment {$shipment->tracking_number} ({$shipment->serviceLevel?->name}) with " . count($createdLegs) . " multimodal legs ({$shippingTier}).",
+                null,
+                $shipment->toArray()
+            );
+
+            return $shipment->fresh(['originLocation', 'destinationLocation', 'serviceLevel', 'transportLegs', 'items']);
         });
     }
 
     /**
-     * Update an existing shipment.
+     * Update an existing shipment safely with lifecycle guard, weight conversion, CO2e recalc, and AuditLog diff.
      */
     public function updateShipment(Shipment $shipment, array $data, ?User $actor = null): Shipment
     {
         return DB::transaction(function () use ($shipment, $data, $actor) {
-            $itemsData = $data['items'] ?? null;
-            unset($data['items']);
-
-            $shipment->update($data);
-
-            if ($itemsData !== null) {
-                $shipment->items()->delete();
-                foreach ($itemsData as $item) {
-                    $shipment->items()->create([
-                        'item_description' => $item['item_description'] ?? 'Cargo Package',
-                        'quantity' => $item['quantity'] ?? 1,
-                        'weight_kg' => $item['weight_kg'] ?? 100.0,
-                        'volume_cbm' => $item['volume_cbm'] ?? null,
-                        'package_type' => $item['package_type'] ?? 'Box',
-                        'hs_code' => $item['hs_code'] ?? null,
-                    ]);
-                }
-            }
-
-            if ($actor) {
-                AuditLog::create([
-                    'user_id' => $actor->id,
-                    'action' => 'UPDATE_SHIPMENT',
-                    'auditable_type' => Shipment::class,
-                    'auditable_id' => $shipment->id,
-                    'description' => "Updated shipment {$shipment->tracking_number}",
-                    'created_at' => now(),
+            if ($shipment->isDelivered() || $shipment->isCancelled()) {
+                throw ValidationException::withMessages([
+                    'status' => __('Delivered or cancelled shipments cannot be modified.'),
                 ]);
             }
 
-            return $shipment->fresh(['originLocation', 'destinationLocation', 'serviceLevel', 'items']);
+            $old = $shipment->toArray();
+            $requestedStatus = $data['current_status'] ?? null;
+            $itemsData = $data['items'] ?? null;
+            $syncItems = $data['sync_items'] ?? ($itemsData !== null);
+            unset($data['current_status'], $data['items'], $data['sync_items']);
+
+            if (array_key_exists('cargo_weight_kg', $data) || array_key_exists('cargo_weight_tonnes', $data)) {
+                $data['cargo_weight_tonnes'] = self::resolveCargoWeightTonnes($data);
+                unset($data['cargo_weight_kg']);
+            }
+
+            if (!empty($data)) {
+                $shipment->update($data);
+            }
+
+            if ($syncItems) {
+                self::syncShipmentItems($shipment, is_array($itemsData) ? $itemsData : [], true, true);
+            }
+
+            CarbonEmissionCalculatorService::recalculateShipmentEmissions($shipment);
+
+            if (!empty($requestedStatus) && $requestedStatus !== $shipment->current_status) {
+                ShipmentLifecycleService::transition($shipment, (string) $requestedStatus, [
+                    'location_name' => $shipment->originLocation?->name ?? __('Operations Hub'),
+                    'description' => "Status updated via consignment modification by " . ($actor?->name ?? 'System') . '.',
+                ]);
+            }
+
+            $fresh = $shipment->fresh(['originLocation', 'destinationLocation', 'serviceLevel', 'items']);
+
+            AuditLog::log(
+                'UPDATE',
+                $shipment,
+                "Updated shipment details for {$shipment->tracking_number}.",
+                $old,
+                $fresh?->toArray() ?? $shipment->toArray()
+            );
+
+            return $fresh ?? $shipment;
         });
     }
 
