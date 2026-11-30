@@ -24,6 +24,7 @@
 9. [Technical Documentation Index](#9-technical-documentation-index)
 10. [Known Limitations](#10-known-limitations)
 11. [Attribution & External Resources](#11-attribution--external-resources)
+12. [AI Assistance & Development Disclosure](#12-ai-assistance--development-disclosure)
 
 ---
 
@@ -209,6 +210,20 @@ EcoHorizon Global builds upon and credits the following open-source libraries, s
   - **Open-Meteo Weather API** — Real-time weather telemetry (`api.open-meteo.com`, CC BY 4.0).
   - **Geoapify** — Place autocomplete & geocoding when `GEOAPIFY_API_KEY` is configured.
   - **Smart Freight Centre GLEC Framework v3.0 / ISO 14083 & IMO MEPC.308(73)** — Emission factor baseline calculations.
+
+---
+
+## 12. AI Assistance & Development Disclosure
+
+In the spirit of academic transparency, this repository discloses the AI tooling utilized during development:
+
+- **Primary AI Assistant & Model:** **Google Antigravity** (agentic AI coding assistant by **Google DeepMind**) powered by **Gemini** models (`Google DeepMind`).
+- **Scope of Assistance:**
+  - Structured code, security, and specification review (`/grill-me` iterative design verification).
+  - Service-layer refactoring, RBAC/policy hardening, Sanctum API error sanitization, multimodal routing fixes, and GLEC v3.0 / OpenStreetMap compliance checks.
+  - Responsive Blade/Tailwind CSS layout refinement and English–Indonesian (`lang/en.json` ↔ `lang/id.json`) localization parity.
+  - Authoring automated PHPUnit feature tests (`tests/Feature/*`) and synchronizing technical documentation (`README.md`, `docs/ERD.md`, `docs/DATA_DICTIONARY.md`, `docs/ARCHITECTURE.md`).
+- **Human Oversight & Verification:** All system requirements, trade-off decisions, code changes, automated test runs (`php artisan test`), and final deliverables were directed, reviewed, and approved by the development team.
 
 ---
 
