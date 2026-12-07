@@ -9,7 +9,7 @@
             <!-- ===================================================================== -->
             <!-- CONSIGNMENT OVERVIEW, ACTION SHORTCUTS & SEARCH                      -->
             <!-- ===================================================================== -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-6">
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-slate-100">
                     <div class="space-y-1.5">
                         <div class="flex flex-wrap items-center gap-2.5">
@@ -63,8 +63,8 @@
                     <!-- Action Shortcut Buttons & Instant Consignment Search -->
                     <div class="flex flex-wrap items-center gap-2.5">
                         <!-- Instant Search Box -->
-                        <form action="{{ route('tracking.index') }}" method="GET" class="flex items-center gap-1.5">
-                            <div class="relative w-48 sm:w-72">
+                        <form action="{{ route('tracking.index') }}" method="GET" class="flex items-center gap-1.5 w-full sm:w-auto">
+                            <div class="relative flex-1 sm:w-64 lg:w-72">
                                 <input type="text" name="tracking_number" 
                                        value="{{ request('tracking_number', $shipment->tracking_number ?? '') }}"
                                        placeholder="{{ __('Tracking #, item, or HS code...') }}"
@@ -72,7 +72,7 @@
                                 <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             </div>
                             <button type="submit" 
-                                     class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-500 text-white shadow-2xs transition-all shrink-0">
+                                     class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-500 text-white shadow-sm transition-all shrink-0">
                                 <span>{{ __('Locate') }}</span>
                             </button>
                         </form>
@@ -88,20 +88,20 @@
                         @endif
 
                         <a href="{{ route('shipments.show', $shipment->id) }}" 
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white transition-colors shadow-2xs">
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white transition-colors shadow-sm">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                             <span>{{ __('Inspect Cargo Record') }}</span>
                         </a>
 
                         <a href="{{ route('track.show', $shipment->tracking_number) }}" target="_blank"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
                            title="{{ __('Open public tracking link in new tab') }}">
                             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                             <span>{{ __('Public View') }}</span>
                         </a>
 
                         <button type="button" onclick="window.print()"
-                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs">
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm">
                             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                             <span>{{ __('Print Waybill') }}</span>
                         </button>
@@ -151,22 +151,22 @@
                         <span class="text-[10px] text-slate-500 font-mono">{{ __('GLEC v3.0 Certified') }}</span>
                     </div>
 
-                    <!-- Terminal Atmospheric Sensor Card (Moved beside Carbon Footprint capsule; duplicate beside map removed) -->
-                    <div class="p-3 bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white rounded-xl border border-white/20 shadow-sm col-span-2 sm:col-span-1">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] uppercase font-bold text-sky-100 tracking-wider">{{ __('Terminal Atmospheric Sensor') }}</span>
-                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold font-mono {{ ($weatherData['is_adverse'] ?? false) ? 'bg-amber-400/25 text-amber-100' : 'bg-white/20 text-emerald-100' }}">
+                    <!-- Terminal Atmospheric Sensor Card (Clean Light-First Surface) -->
+                    <div class="p-3 bg-white rounded-xl border border-sky-200/80 shadow-sm col-span-2 sm:col-span-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10px] uppercase font-bold text-brand-sky tracking-wider truncate">{{ __('Terminal Atmospheric Sensor') }}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono shrink-0 {{ ($weatherData['is_adverse'] ?? false) ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
                                 {{ ($weatherData['is_adverse'] ?? false) ? __('Adverse Risk') : __('Operational') }}
                             </span>
                         </div>
-                        <div class="font-extrabold text-white text-sm mt-0.5 truncate">
-                            {{ isset($weatherData['temperature_c']) ? round($weatherData['temperature_c'], 1) . '°C' : '23.5°C' }} &bull; {{ __($weatherData['condition'] ?? 'Clear') }}
+                        <div class="font-extrabold text-slate-900 text-sm mt-0.5 truncate">
+                            {{ isset($weatherData['temperature_c']) ? round($weatherData['temperature_c'], 1) . '°C' : '23.5°C' }} &bull; <span class="text-brand-sky">{{ __($weatherData['condition'] ?? 'Clear') }}</span>
                         </div>
-                        <div class="text-[10px] text-sky-50/90 font-mono flex items-center justify-between mt-0.5">
+                        <div class="text-[10px] text-slate-600 font-mono flex items-center justify-between mt-0.5">
                             <span class="truncate max-w-[100px]">{{ $weatherData['city'] ?? $shipment->destinationLocation->city ?? __('Dest Hub') }}</span>
                             <span>{{ isset($weatherData['wind_speed_kmh']) ? round($weatherData['wind_speed_kmh'], 0) : '14' }} km/h</span>
                         </div>
-                        <div class="text-[9px] text-sky-100/80 mt-0.5 leading-tight">
+                        <div class="text-[9px] text-slate-400 mt-0.5 leading-tight">
                             {{ __('Advisory observation only — not an automated delay guarantee.') }}
                         </div>
                     </div>
@@ -253,7 +253,7 @@
                     }
                  }"
                  x-init="initRadar()"
-                 class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 space-y-3">
+                 class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 space-y-3">
                 
                 <!-- Radar Header: Title, Category Badges & Carousel Controls -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -274,12 +274,12 @@
                     <div class="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
                         <div class="inline-flex p-1 bg-slate-100/80 rounded-xl gap-1 text-[11px] font-bold">
                             <button type="button" @click="activeFilter = 'all'"
-                                    :class="activeFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs font-extrabold ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'"
+                                    :class="activeFilter === 'all' ? 'bg-white text-slate-900 shadow-sm font-extrabold ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'"
                                     class="cursor-pointer px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5">
                                 <span>{{ __('All Shipments') }}</span>
                             </button>
                             <button type="button" @click="activeFilter = 'hot'"
-                                    :class="activeFilter === 'hot' ? 'bg-amber-500 text-white shadow-2xs font-extrabold ring-1 ring-amber-400' : 'text-slate-500 hover:text-amber-600'"
+                                    :class="activeFilter === 'hot' ? 'bg-amber-500 text-white shadow-sm font-extrabold ring-1 ring-amber-400' : 'text-slate-500 hover:text-amber-600'"
                                     class="cursor-pointer px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5">
                                 <span>🔥 {{ __('Hot & Disruption') }}</span>
                                 @if($hotShipments->count() > 0)
@@ -287,7 +287,7 @@
                                 @endif
                             </button>
                             <button type="button" @click="activeFilter = 'active'"
-                                    :class="activeFilter === 'active' ? 'bg-brand-sky text-white shadow-2xs font-extrabold ring-1 ring-sky-400' : 'text-slate-500 hover:text-sky-600'"
+                                    :class="activeFilter === 'active' ? 'bg-brand-sky text-white shadow-sm font-extrabold ring-1 ring-sky-400' : 'text-slate-500 hover:text-sky-600'"
                                     class="cursor-pointer px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5">
                                 <span>⚡ {{ __('Recent Active') }}</span>
                                 @if($recentActiveShipments->count() > 0)
@@ -295,7 +295,7 @@
                                 @endif
                             </button>
                             <button type="button" @click="activeFilter = 'history'"
-                                    :class="activeFilter === 'history' ? 'bg-slate-800 text-white shadow-2xs font-extrabold ring-1 ring-slate-700' : 'text-slate-500 hover:text-slate-800'"
+                                    :class="activeFilter === 'history' ? 'bg-slate-800 text-white shadow-sm font-extrabold ring-1 ring-slate-700' : 'text-slate-500 hover:text-slate-800'"
                                     class="cursor-pointer px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5">
                                 <span>🕒 {{ __('My History') }}</span>
                                 <span class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-white/30 text-current" x-text="historyShipments.length">0</span>
@@ -449,7 +449,7 @@
                 <div class="lg:col-span-7 space-y-6">
 
                     <!-- Interactive Leaflet Corridor Map Card -->
-                    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+                    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
                         <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-brand-sky animate-ping"></span>
@@ -493,7 +493,7 @@
                         <!-- ================================================================= -->
                         <!-- 2. PERMANENT FRAME: FINAL DELIVERY FULFILLMENT & PROOF OF DELIVERY -->
                         <!-- ================================================================= -->
-                        <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-4">
                             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2.5 h-2.5 rounded-full {{ $shipment->isDelivered() ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
@@ -568,7 +568,7 @@
                 <div class="lg:col-span-5 space-y-6">
 
                     <!-- Telemetry & Checkpoint Log (Moved right next to Map; duplicate weather card removed) -->
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
                         <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
                             <div>
                                 <h3 class="text-sm font-bold text-slate-900">{!! __('Telemetry & Checkpoint Log') !!}</h3>
@@ -589,7 +589,7 @@
                     </div>
 
                     <!-- Multimodal Transport Leg Manifest -->
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
                         <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
                             <div>
                                 <h3 class="text-sm font-bold text-slate-900">{{ __('Multimodal Transit Segments') }}</h3>
@@ -651,7 +651,7 @@
                     </div>
 
                     <!-- Shipper & Consignee Summary -->
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs text-xs space-y-3.5">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm text-xs space-y-3.5">
                         <div class="pb-2 border-b border-slate-100">
                             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('Commercial Parties') }}</h3>
                         </div>
@@ -678,19 +678,19 @@
             <!-- CLEAN SLATE / IDLE STATE (PROMINENT HERO SEARCH & RADAR CAPSULES)  -->
             <!-- ================================================================= -->
             <div class="space-y-8 max-w-5xl mx-auto py-6">
-                <!-- Hero Search Banner -->
-                <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] rounded-3xl p-8 sm:p-12 text-white border border-white/20 shadow-xl text-center space-y-6 relative overflow-hidden">
-                    <div class="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
+                <!-- Hero Search Banner (Clean Light-First Surface) -->
+                <div class="bg-white rounded-3xl p-6 sm:p-12 border border-slate-200/90 shadow-lg shadow-slate-200/50 text-center space-y-6 relative overflow-hidden">
+                    <div class="absolute inset-0 opacity-35 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
 
                     <div class="relative z-10 max-w-2xl mx-auto space-y-3">
-                        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-semibold uppercase tracking-wider text-white">
-                            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold uppercase tracking-wider text-emerald-800">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                             {{ __('Autonomous Freight Telemetry Console') }}
                         </div>
-                        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+                        <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
                             {{ __('Locate Any Multimodal Consignment') }}
                         </h2>
-                        <p class="text-xs sm:text-sm text-sky-50/95 leading-relaxed">
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                             {{ __('Enter a tracking reference number or select an active journey from the radar below to initialize live satellite corridors, environmental sensors, and GLEC carbon telemetry.') }}
                         </p>
                     </div>
@@ -698,13 +698,13 @@
                     <!-- Prominent Search Bar -->
                     <div class="relative z-10 max-w-xl mx-auto">
                         <form action="{{ route('tracking.index') }}" method="GET" class="flex items-center">
-                            <div class="relative w-full shadow-2xl rounded-2xl">
+                            <div class="relative w-full shadow-sm rounded-2xl">
                                 <input type="text" name="tracking_number" required autofocus
                                        value="{{ $searchQuery ?? '' }}"
                                        placeholder="{{ __('Tracking #, item name, or HS code (e.g. EHG-..., 8504.40)...') }}"
-                                       class="w-full pl-5 pr-36 py-4 rounded-2xl bg-white text-slate-900 placeholder-slate-400 text-sm sm:text-base font-mono font-semibold focus:outline-none focus:ring-4 focus:ring-brand-sky/50 shadow-inner uppercase placeholder:normal-case">
+                                       class="w-full pl-4 sm:pl-5 pr-28 sm:pr-36 py-3.5 sm:py-4 rounded-2xl bg-slate-50 text-slate-900 placeholder-slate-400 text-xs sm:text-base font-mono font-semibold focus:outline-none focus:ring-4 focus:ring-brand-sky/30 focus:bg-white border border-slate-200 uppercase placeholder:normal-case transition-all">
                                 <button type="submit"
-                                        class="absolute right-2 top-2 bottom-2 px-6 rounded-xl font-bold text-sm bg-gradient-to-r from-brand-sky to-brand-teal text-white hover:opacity-95 shadow-md transition-all flex items-center gap-2 cursor-pointer">
+                                        class="absolute right-1.5 sm:right-2 top-1.5 sm:top-2 bottom-1.5 sm:bottom-2 px-4 sm:px-6 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-brand-sky to-brand-teal text-white hover:opacity-95 shadow-md transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                                     <span>{{ __('Locate') }}</span>
                                 </button>
@@ -715,7 +715,7 @@
 
                 @if(isset($matchingShipments) && $matchingShipments->isNotEmpty())
                     <!-- Multiple Matching Consignments Selection -->
-                    <div class="bg-white p-6 rounded-2xl border border-sky-200 shadow-2xs space-y-4">
+                    <div class="bg-white p-6 rounded-2xl border border-sky-200 shadow-sm space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                             <div>
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">
@@ -769,7 +769,7 @@
                 @endif
 
                 <!-- Quick Radar Capsules -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm space-y-6">
                     <div>
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div class="flex items-center gap-2">
@@ -783,7 +783,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3">
                             @forelse($hotShipments as $hs)
                                 <a href="{{ route('tracking.index', ['tracking_number' => $hs->tracking_number]) }}"
-                                   class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-100/60 hover:border-amber-300 transition-all flex flex-col justify-between gap-2 shadow-2xs group">
+                                   class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-100/60 hover:border-amber-300 transition-all flex flex-col justify-between gap-2 shadow-sm group">
                                     <div class="flex items-center justify-between">
                                         <span class="font-mono font-bold text-xs text-slate-900 group-hover:text-brand-sky">{{ $hs->tracking_number }}</span>
                                         <x-status-badge :status="$hs->current_status" />
@@ -820,7 +820,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3">
                             @forelse($recentActiveShipments as $as)
                                 <a href="{{ route('tracking.index', ['tracking_number' => $as->tracking_number]) }}"
-                                   class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-sky-300 transition-all flex flex-col justify-between gap-2 shadow-2xs group">
+                                   class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-sky-300 transition-all flex flex-col justify-between gap-2 shadow-sm group">
                                     <div class="flex items-center justify-between">
                                         <span class="font-mono font-bold text-xs text-slate-900 group-hover:text-brand-sky">{{ $as->tracking_number }}</span>
                                         <x-status-badge :status="$as->current_status" />

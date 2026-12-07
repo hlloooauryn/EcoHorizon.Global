@@ -13,74 +13,69 @@
         .animate-float-delayed { animation: floatDelayed 6s ease-in-out infinite; }
     </style>
 
-    <!-- 1. MODERN SPLIT-HERO SECTION -->
-    <section class="relative overflow-hidden bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
-        <div class="absolute inset-0 bg-cover bg-center opacity-35 pointer-events-none"
-             style="background-image: url('{{ asset('images/landing-multimodal-bg.jpg') }}');"></div>
-        <div class="absolute inset-0 bg-[#0284C7]/55 mix-blend-multiply pointer-events-none"></div>
-        <div class="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
+    <!-- 1. MODERN SPLIT-HERO SECTION (Crystal-Clear Light-First Surface) -->
+    <section class="relative overflow-hidden bg-white border-b border-slate-200/80 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24">
+        <div class="absolute inset-0 opacity-40 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
 
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 relative z-10">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
                 <div class="lg:col-span-7 space-y-5 text-left">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-semibold uppercase tracking-wider text-white">
-                        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold uppercase tracking-wider text-emerald-800">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         {{ __('GLEC Framework v3.0 & ISO 14083 Verified Platform') }}
                     </div>
 
-                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.12] text-white">
+                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.12] text-slate-900">
                         {{ __('Autonomous Multimodal Visibility.') }}<br>
-                        <span class="bg-gradient-to-r from-white via-sky-100 to-emerald-200 bg-clip-text text-transparent">
+                        <span class="bg-gradient-to-r from-[#0284C7] via-[#0891B2] to-[#10B981] bg-clip-text text-transparent">
                             {{ __('Verified Carbon Intelligence.') }}
                         </span>
                     </h1>
 
-                    <p class="text-sm sm:text-base text-sky-50/95 leading-relaxed max-w-xl">
+                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
                         {{ __('Unify maritime container vessels, intercontinental air freighters, and overland trucking into one auditable cockpit. Proactively resolve corridor disruptions while accounting for precise Well-to-Wheel (WTW) logistics emissions.') }}
                     </p>
 
                     <div class="flex flex-wrap items-center gap-3 pt-2">
                         <a href="#track-bar"
-                           class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-white text-[#0284C7] hover:bg-sky-50 shadow-lg transition-all cursor-pointer">
+                           class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-brand-sky text-white hover:bg-sky-700 shadow-md shadow-sky-600/20 transition-all cursor-pointer">
                             <span>{{ __('Track Consignment Now') }}</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
                         </a>
                         <a href="{{ route('login') }}"
-                           class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md transition-all">
+                           class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-sm transition-all">
                             <span>{{ __('Open Customer Portal') }}</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                            <svg class="w-4 h-4 text-brand-sky" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                         </a>
                     </div>
                 </div>
 
-                <!-- Right Column: Visual Frame + Genuine DB-Backed Telemetry Callouts -->
+                <!-- Right Column: Crystal-Clear Visual Frame + Clean Telemetry Callouts -->
                 <div class="lg:col-span-5 relative mt-6 lg:mt-0 flex justify-center">
-                    <div class="relative w-full max-w-md aspect-[4/3] rounded-[48px_120px_54px_96px] overflow-hidden border-2 border-white/40 shadow-2xl group bg-[#0891B2] transition-all duration-500">
+                    <div class="relative w-full max-w-md aspect-[4/3] rounded-[48px_120px_54px_96px] overflow-hidden border-2 border-slate-200/90 shadow-xl group bg-slate-100 transition-all duration-500">
                         <img src="{{ asset('images/landing-multimodal-bg.jpg') }}"
                              alt="{{ __('Multimodal Freight Operations') }}"
-                             class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700">
-                        <div class="absolute inset-0 bg-[#0284C7]/35 mix-blend-multiply pointer-events-none"></div>
-                        <div class="absolute inset-0 bg-gradient-to-t from-[#0D9488]/75 via-transparent to-transparent pointer-events-none"></div>
+                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
                         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                            <span class="w-14 h-14 rounded-full bg-white/25 animate-ping"></span>
+                            <span class="w-14 h-14 rounded-full bg-white/30 animate-ping"></span>
                         </div>
                     </div>
 
                     @php
                         $featured = $liveShipments->first();
                     @endphp
-                    <div class="absolute -bottom-4 -left-3 sm:-left-6 z-20 bg-[#0284C7]/95 backdrop-blur-md p-3.5 rounded-2xl border border-white/30 shadow-xl max-w-[235px] text-xs space-y-1 animate-float-slow">
+                    <div class="absolute -bottom-4 -left-2 sm:-left-6 z-20 bg-white/95 backdrop-blur-sm p-3.5 rounded-2xl border border-slate-200/90 shadow-lg max-w-[235px] text-xs space-y-1 animate-float-slow">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-bold uppercase text-sky-100 font-mono tracking-wider">{{ __('Network Registry') }}</span>
-                            <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-white/20 text-white border border-white/30">
+                            <span class="text-[10px] font-bold uppercase text-brand-sky font-mono tracking-wider">{{ __('Network Registry') }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-sky-50 text-brand-sky border border-sky-200">
                                 {{ number_format($stats['active_legs']) }} {{ __('Active Legs') }}
                             </span>
                         </div>
-                        <div class="font-extrabold text-white text-xs truncate font-mono">
+                        <div class="font-extrabold text-slate-900 text-xs truncate font-mono">
                             {{ $featured ? $featured->tracking_number : __('GLEC Telemetry Online') }}
                         </div>
-                        <div class="text-[10px] text-sky-50 flex items-center justify-between gap-2 font-mono">
+                        <div class="text-[10px] text-slate-600 flex items-center justify-between gap-2 font-mono">
                             <span class="truncate">
                                 {{ ($featured && $featured->originLocation && $featured->destinationLocation)
                                     ? ($featured->originLocation->city . ' → ' . $featured->destinationLocation->city)
@@ -89,12 +84,12 @@
                         </div>
                     </div>
 
-                    <div class="absolute -top-4 -right-3 sm:-right-4 z-20 bg-[#0D9488]/95 backdrop-blur-md p-3 rounded-2xl border border-white/30 shadow-xl text-xs space-y-0.5 animate-float-delayed">
-                        <div class="flex items-center gap-1.5 text-white font-bold text-[11px]">
-                            <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
+                    <div class="absolute -top-4 -right-2 sm:-right-4 z-20 bg-white/95 backdrop-blur-sm p-3 rounded-2xl border border-slate-200/90 shadow-lg text-xs space-y-0.5 animate-float-delayed">
+                        <div class="flex items-center gap-1.5 text-slate-900 font-bold text-[11px]">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                             <span>{{ number_format($stats['total_shipments']) }} {{ __('Monitored Shipments') }}</span>
                         </div>
-                        <div class="text-[10px] text-teal-50 font-mono">{{ __('GLEC ISO 14083 Verified') }}</div>
+                        <div class="text-[10px] text-teal-700 font-mono font-semibold">{{ __('GLEC ISO 14083 Verified') }}</div>
                     </div>
                 </div>
 
@@ -110,9 +105,9 @@
                     <input id="tracking-search-input" type="text" name="tracking_number" required
                            value="{{ old('tracking_number', session('track_query', '')) }}"
                            placeholder="{{ __('Tracking #, item name, or HS code (e.g. :sample)...', ['sample' => $sampleTrackingNumber]) }}"
-                           class="w-full pl-5 pr-36 py-3.5 rounded-2xl bg-slate-50 text-slate-900 placeholder-slate-400 text-xs sm:text-sm font-mono font-semibold focus:outline-none focus:ring-4 focus:ring-brand-sky/40 focus:bg-white uppercase placeholder:normal-case transition-all border border-slate-200">
+                           class="w-full pl-4 sm:pl-5 pr-28 sm:pr-36 py-3.5 rounded-2xl bg-slate-50 text-slate-900 placeholder-slate-400 text-xs sm:text-sm font-mono font-semibold focus:outline-none focus:ring-4 focus:ring-brand-sky/30 focus:bg-white uppercase placeholder:normal-case transition-all border border-slate-200">
                     <button type="submit"
-                            class="absolute right-1.5 top-1.5 bottom-1.5 px-6 rounded-xl font-bold text-xs bg-gradient-to-r from-brand-sky to-brand-teal text-white hover:opacity-95 shadow-md transition-all flex items-center gap-2 cursor-pointer">
+                            class="absolute right-1.5 top-1.5 bottom-1.5 px-4 sm:px-6 rounded-xl font-bold text-xs bg-gradient-to-r from-brand-sky to-brand-teal text-white hover:opacity-95 shadow-md transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         <span>{{ __('Track') }}</span>
                     </button>
@@ -256,7 +251,7 @@
                                class="w-full h-1.5 bg-white/25 rounded-lg appearance-none cursor-pointer accent-white">
                     </div>
 
-                    <div class="bg-white/15 backdrop-blur-xs p-4 rounded-2xl border border-white/25 space-y-3">
+                    <div class="bg-white/15 backdrop-blur-sm p-4 rounded-2xl border border-white/25 space-y-3">
                         <div class="flex items-center justify-between">
                             <div>
                                 <span class="text-[10px] uppercase font-bold text-sky-100 font-mono">{{ __('Live Estimated Footprint') }}</span>
@@ -282,7 +277,7 @@
 
             <!-- RIGHT COLUMN: Carousel Modes (DB Factors) vs Service Levels -->
             <div class="lg:col-span-7 space-y-6">
-                <div class="flex items-center justify-between bg-white p-4 rounded-3xl border border-slate-200 shadow-2xs">
+                <div class="flex items-center justify-between bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
                     <div>
                         <div class="text-[10px] font-bold uppercase tracking-wider text-teal-600 font-mono">
                             <span x-text='currentSlide === 0 ? @json(__("Active Corridors")) : @json(__("Contractual Handover"))'>{{ __('Active Corridors') }}</span>
@@ -325,54 +320,54 @@
                                 'badge' => __('Deep-Sea Container Shipping'),
                                 'title' => __('Maritime Sea Freight'),
                                 'desc' => __('Ultra Large Container Vessels (ULCV) and regional feeder lines. Lowest carbon footprint per tonne-kilometer with port berthing tracking.'),
-                                'border' => 'border-sky-500/30 hover:border-sky-400 shadow-sky-950/20',
-                                'pillBg' => 'bg-sky-500/20 text-sky-300 border-sky-500/40',
-                                'dot' => 'bg-sky-400',
-                                'hoverTitle' => 'group-hover:text-sky-300',
-                                'accentText' => 'text-sky-400',
+                                'border' => 'border-slate-200/90 hover:border-sky-300',
+                                'pillBg' => 'bg-sky-50 text-sky-700 border-sky-200',
+                                'dot' => 'bg-sky-500',
+                                'hoverTitle' => 'group-hover:text-brand-sky',
+                                'accentText' => 'text-brand-sky',
                             ],
                             [
                                 'key' => 'land',
                                 'badge' => __('First & Final Mile Logistics'),
                                 'title' => __('Overland Road Freight'),
                                 'desc' => __('First-mile pickup and final-mile warehouse delivery. Heavy Euro-6 articulated trucks and feeder fleets connecting industrial manufacturing clusters.'),
-                                'border' => 'border-emerald-500/30 hover:border-emerald-400 shadow-emerald-950/20',
-                                'pillBg' => 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-                                'dot' => 'bg-emerald-400',
-                                'hoverTitle' => 'group-hover:text-emerald-300',
-                                'accentText' => 'text-emerald-400',
+                                'border' => 'border-slate-200/90 hover:border-emerald-300',
+                                'pillBg' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                'dot' => 'bg-emerald-500',
+                                'hoverTitle' => 'group-hover:text-emerald-700',
+                                'accentText' => 'text-emerald-700',
                             ],
                             [
                                 'key' => 'air',
                                 'badge' => __('Express High-Value Transit'),
                                 'title' => __('Intercontinental Air Cargo'),
                                 'desc' => __('Dedicated wide-body freighters and belly cargo for urgent electronics and medical devices. High velocity paired with rigorous carbon accounting.'),
-                                'border' => 'border-indigo-500/30 hover:border-indigo-400 shadow-indigo-950/20',
-                                'pillBg' => 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
-                                'dot' => 'bg-indigo-400',
-                                'hoverTitle' => 'group-hover:text-indigo-300',
-                                'accentText' => 'text-indigo-400',
+                                'border' => 'border-slate-200/90 hover:border-teal-300',
+                                'pillBg' => 'bg-teal-50 text-teal-700 border-teal-200',
+                                'dot' => 'bg-teal-500',
+                                'hoverTitle' => 'group-hover:text-teal-700',
+                                'accentText' => 'text-teal-700',
                             ],
                         ];
                     @endphp
 
                     @foreach($modeCards as $mc)
                         @php $ms = $modeStats[$mc['key']] ?? ['min_factor' => 0, 'max_factor' => 0, 'leg_count' => 0, 'source_reference' => 'GLEC Framework v3.0']; @endphp
-                        <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] rounded-3xl p-5 border border-white/25 shadow-xl text-white flex flex-col justify-between group hover:scale-[1.02] transition-all duration-300">
+                        <div class="bg-white rounded-3xl p-5 border {{ $mc['border'] }} shadow-sm hover:shadow-md text-slate-900 flex flex-col justify-between group transition-all duration-300">
                             <div class="space-y-3">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border border-white/30 bg-white/15 text-white font-mono">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border {{ $mc['pillBg'] }} font-mono">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $mc['dot'] }}"></span>
                                     {{ $mc['badge'] }}
                                 </span>
-                                <h4 class="text-base font-extrabold text-white transition-colors">{{ $mc['title'] }}</h4>
-                                <p class="text-xs text-sky-50/90 leading-relaxed line-clamp-3">{{ $mc['desc'] }}</p>
-                                <div class="text-[10px] text-white/95 font-mono bg-white/15 p-2 rounded-xl border border-white/20 truncate">
+                                <h4 class="text-base font-extrabold text-slate-900 {{ $mc['hoverTitle'] }} transition-colors">{{ $mc['title'] }}</h4>
+                                <p class="text-xs text-slate-600 leading-relaxed line-clamp-3">{{ $mc['desc'] }}</p>
+                                <div class="text-[10px] text-slate-700 font-mono bg-slate-50 p-2 rounded-xl border border-slate-200/80 truncate">
                                     {{ number_format($ms['leg_count']) }} {{ __('Registered Legs') }}
                                 </div>
                             </div>
-                            <div class="mt-4 pt-3 border-t border-white/20 flex items-center justify-between text-[11px] font-mono">
-                                <span class="text-sky-100">{{ __('GLEC Intensity:') }}</span>
-                                <span class="font-extrabold text-white">{{ $ms['min_factor'] }} - {{ $ms['max_factor'] }} g/t-km</span>
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono">
+                                <span class="text-slate-500">{{ __('GLEC Intensity:') }}</span>
+                                <span class="font-extrabold {{ $mc['accentText'] }}">{{ $ms['min_factor'] }} - {{ $ms['max_factor'] }} g/t-km</span>
                             </div>
                         </div>
                     @endforeach
@@ -395,7 +390,7 @@
                                 default => __($sl->description)
                             };
                         @endphp
-                        <div class="bg-white p-5 rounded-3xl border border-teal-500/20 hover:border-teal-400/50 shadow-2xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between group">
+                        <div class="bg-white p-5 rounded-3xl border border-teal-500/20 hover:border-teal-400/50 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between group">
                             <div class="space-y-3">
                                 <div class="flex items-center justify-between">
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200 font-mono">
@@ -420,7 +415,7 @@
                 </div>
 
                 <!-- EcoHorizon Platform Identity Card -->
-                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-2xs space-y-3.5">
+                <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-sm space-y-3.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5">
                             <x-logo class="h-7 w-auto" />
@@ -435,7 +430,7 @@
                         {{ __('Global Multimodal Cargo Visibility Platform designed to track maritime, overland, and air freight across international corridors. Unifying real-time transport leg status, delivery service levels, exception handling, and auditable carbon accounting.') }}
                     </p>
 
-                    <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-teal-800 bg-teal-50/70 p-3 rounded-2xl border border-teal-100/80">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-teal-800 bg-teal-50/70 p-3 rounded-2xl border border-teal-200/70">
                         <span>{{ __('Slogan: Track Every Consignment. Step Into a Sustainable Future.') }}</span>
                         <span class="font-mono text-slate-600">{{ number_format($stats['total_distance_km']) }} km &bull; {{ number_format($stats['total_co2e_kg'] / 1000, 1) }} t CO₂e</span>
                     </div>

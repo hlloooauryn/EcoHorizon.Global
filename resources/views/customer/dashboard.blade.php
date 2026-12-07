@@ -6,21 +6,21 @@
     <div class="space-y-6">
 
         <!-- 1. Customer Header -->
-        <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white p-6 rounded-2xl border border-white/15 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/15 text-white border border-white/30 font-mono mb-2">
+                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono mb-2">
                     {{ __('CLIENT RADAR') }} • {{ __('Client Visibility Portal') }}
                 </div>
-                <h2 class="text-2xl font-extrabold tracking-tight text-white">{{ __('My Freight Radar') }}</h2>
-                <p class="text-xs sm:text-sm text-sky-50/90 mt-1">
+                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ __('My Freight Radar') }}</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">
                     {{ __('Live telemetry, real corridor routes, milestone notifications, and verified carbon accounting for your cargo.') }}
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-                <a href="{{ route('tracking.index') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
+                <a href="{{ route('tracking.index') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                     {{ __('Track My Cargo') }}
                 </a>
-                <a href="{{ route('customer.reports.index') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-teal-50 text-[#0D9488] shadow-sm transition-all">
+                <a href="{{ route('customer.reports.index') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-brand-teal hover:bg-teal-700 text-white shadow-sm transition-all">
                     {{ __('My ESG Statement') }}
                 </a>
             </div>
@@ -28,32 +28,32 @@
 
         <!-- 2. Customer Personal KPI Strip -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('Shipments Tracked') }}</div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ __('Shipments Tracked') }}</div>
                 <div class="text-2xl font-black text-slate-900 font-mono mt-1">{{ $stats['total'] }}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">{{ $stats['in_transit'] }} {{ __('Total Active') }}</div>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">{{ __('Delivered') }}</div>
+            <div class="bg-white p-5 rounded-2xl border border-emerald-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">{{ __('Delivered') }}</div>
                 <div class="text-2xl font-black text-emerald-600 font-mono mt-1">{{ $stats['delivered'] }}</div>
-                <div class="text-[11px] text-emerald-700 mt-0.5">{{ __('Verified Carrier Handover') }}</div>
+                <div class="text-[11px] text-emerald-700/90 mt-0.5">{{ __('Verified Carrier Handover') }}</div>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">{{ __('Alerts & Delays') }}</div>
+            <div class="bg-white p-5 rounded-2xl border border-amber-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">{{ __('Alerts & Delays') }}</div>
                 <div class="text-2xl font-black text-amber-600 font-mono mt-1">{{ $stats['delayed_or_exception'] }}</div>
-                <div class="text-[11px] text-amber-700 mt-0.5">{{ __('Live Telemetry') }}</div>
+                <div class="text-[11px] text-amber-700/90 mt-0.5">{{ __('Live Telemetry') }}</div>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-teal-200 bg-teal-50/20 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-teal-800">{{ __('My Net CO₂e') }}</div>
+            <div class="bg-white p-5 rounded-2xl border border-teal-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700">{{ __('My Net CO₂e') }}</div>
                 <div class="text-2xl font-black text-teal-700 font-mono mt-1">{{ number_format($stats['total_co2e_kg'], 1) }} <span class="text-xs font-normal">kg</span></div>
-                <div class="text-[11px] text-teal-700 mt-0.5">{{ number_format($stats['total_distance_km']) }} km</div>
+                <div class="text-[11px] text-teal-700/90 mt-0.5">{{ number_format($stats['total_distance_km']) }} km</div>
             </div>
         </div>
 
         <!-- 3. 2-Column Layout: My Freight Map (8/12) + My Active Dispatches & Notifications (4/12) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
-            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                 <div class="p-4 border-b border-slate-100 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-bold text-slate-900">{{ __('My Cargo Corridors & Live Waypoints') }}</h3>
@@ -71,7 +71,7 @@
                                 <button type="button"
                                         id="custFilterBtn_{{ $fKey }}"
                                         onclick="setCustomerMapFilter('{{ $fKey }}')"
-                                        class="cust-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all {{ $fKey === 'all' ? 'bg-brand-sky text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}">
+                                        class="cust-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all {{ $fKey === 'all' ? 'bg-brand-sky text-white shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                                     {{ $fMeta['label'] }} ({{ $fMeta['count'] }})
                                 </button>
                             @endforeach
@@ -82,7 +82,7 @@
                 <x-corridor-map mapId="customerDashboardMap" heightClass="h-[580px]" prefix="custMap" />
             </div>
 
-            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col h-[690px]">
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[690px]">
                 <div class="p-4 border-b border-slate-100">
                     <h3 class="text-sm font-bold text-slate-900">{{ __('My Active Cargo & Notifications') }}</h3>
                     <p class="text-[11px] text-slate-500">{{ __('Handling requirements, active delays, and updates') }}</p>
@@ -163,7 +163,7 @@
         </div>
 
         <!-- 4. My Shipments List -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-100 space-y-3">
                 <div class="flex items-center justify-between gap-3">
                     <h3 class="text-sm font-bold text-slate-900">{{ __('My Shipments') }}</h3>
@@ -252,7 +252,7 @@
             document.querySelectorAll('.cust-filter-pill').forEach((btn) => {
                 const active = btn.id === 'custFilterBtn_' + filterKey;
                 btn.className = active
-                    ? 'cust-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all bg-brand-sky text-white shadow-2xs'
+                    ? 'cust-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all bg-brand-sky text-white shadow-sm'
                     : 'cust-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-600 hover:text-slate-900';
             });
         };

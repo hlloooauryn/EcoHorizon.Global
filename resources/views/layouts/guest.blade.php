@@ -25,7 +25,7 @@
     $guestHomeBase = rtrim(\App\Services\PortalHostService::publicLandingUrl(request()), '/');
 @endphp
     <!-- Top Navigation -->
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-all shadow-2xs print:hidden" x-data="{ mobileMenuOpen: false }">
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-all shadow-sm print:hidden" x-data="{ mobileMenuOpen: false }">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
             <div class="flex items-center justify-between h-16 gap-2">
                 <a href="{{ $guestHomeBase }}/" class="group transition-transform hover:scale-[1.01] shrink-0">

@@ -6,32 +6,32 @@
     <div class="space-y-6">
 
         <!-- 1. Administrator Control Tower Header & Governance Links -->
-        <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white p-6 rounded-2xl border border-white/15 shadow-lg">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
-                    <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/15 text-white border border-white/30 font-mono mb-2">
+                    <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-50 text-brand-sky border border-sky-200 font-mono mb-2">
                         {{ __('ADMIN CONTROL TOWER') }}
                     </div>
-                    <h2 class="text-2xl font-extrabold tracking-tight text-white">{{ __('System Executive Overview') }}</h2>
-                    <p class="text-xs sm:text-sm text-sky-50/90 mt-1">
+                    <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ __('System Executive Overview') }}</h2>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1">
                         {{ __('Global network visibility, master data governance, carrier SLA monitoring, and verified GLEC carbon accounting.') }}
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="{{ route('admin.users.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
+                    <a href="{{ route('admin.users.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                         {{ __('Users') }} ({{ number_format($stats['total_users']) }})
                     </a>
-                    <a href="{{ route('admin.carriers.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
+                    <a href="{{ route('admin.carriers.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                         {{ __('Carriers') }} ({{ number_format($stats['total_carriers']) }})
                     </a>
-                    <a href="{{ route('admin.locations.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
+                    <a href="{{ route('admin.locations.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                         {{ __('Locations') }} ({{ number_format($stats['total_locations']) }})
                     </a>
-                    <a href="{{ route('admin.delay-thresholds.edit') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
+                    <a href="{{ route('admin.delay-thresholds.edit') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                         {{ __('Delay Thresholds') }}
                     </a>
-                    <a href="{{ route('admin.audit-logs.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-sky-50 text-[#0284C7] shadow-sm transition-all">
+                    <a href="{{ route('admin.audit-logs.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white shadow-sm transition-all">
                         {{ __('Audit Trail Logs') }}
                     </a>
                 </div>
@@ -40,35 +40,35 @@
 
         <!-- 2. Executive KPI Row -->
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('Total Shipments') }}</div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ __('Total Shipments') }}</div>
                 <div class="text-2xl font-black text-slate-900 font-mono mt-1">{{ number_format($stats['total_shipments']) }}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">{{ $stats['delivered'] }} {{ __('Delivered') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('In Transit') }}</div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ __('In Transit') }}</div>
                 <div class="text-2xl font-black text-brand-sky font-mono mt-1">{{ number_format($stats['in_transit']) }}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">{{ __('Active legs moving') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-2xs">
+            <div class="bg-white p-4 rounded-2xl border border-amber-200/90 shadow-sm">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">{{ __('Delayed') }}</div>
                 <div class="text-2xl font-black text-amber-600 font-mono mt-1">{{ number_format($stats['delayed']) }}</div>
-                <div class="text-[11px] text-amber-700 mt-0.5">{{ __('Schedule deviations') }}</div>
+                <div class="text-[11px] text-amber-700/90 mt-0.5">{{ __('Schedule deviations') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-red-200 bg-red-50/20 shadow-2xs">
+            <div class="bg-white p-4 rounded-2xl border border-red-200/90 shadow-sm">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-red-700">{{ __('Open Exceptions') }}</div>
                 <div class="text-2xl font-black text-red-600 font-mono mt-1">{{ number_format($stats['open_exceptions']) }}</div>
-                <div class="text-[11px] text-red-700 mt-0.5">{{ __('Unresolved incidents') }}</div>
+                <div class="text-[11px] text-red-700/90 mt-0.5">{{ __('Unresolved incidents') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">{{ __('On-Time Adherence') }}</div>
+            <div class="bg-white p-4 rounded-2xl border border-emerald-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">{{ __('On-Time Adherence') }}</div>
                 <div class="text-2xl font-black text-emerald-600 font-mono mt-1">{{ $stats['on_time_rate'] }}%</div>
-                <div class="text-[11px] text-emerald-700 mt-0.5">{{ __('SLA Compliance Rate') }}</div>
+                <div class="text-[11px] text-emerald-700/90 mt-0.5">{{ __('SLA Compliance Rate') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-teal-200 bg-teal-50/20 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-teal-800">{{ __('Total CO₂e Emissions') }}</div>
+            <div class="bg-white p-4 rounded-2xl border border-teal-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700">{{ __('Total CO₂e Emissions') }}</div>
                 <div class="text-2xl font-black text-teal-700 font-mono mt-1">{{ number_format($stats['total_co2e_tonnes'], 1) }} <span class="text-xs font-normal">t</span></div>
-                <div class="text-[11px] text-teal-700 mt-0.5">{{ number_format($stats['total_distance_km']) }} km</div>
+                <div class="text-[11px] text-teal-700/90 mt-0.5">{{ number_format($stats['total_distance_km']) }} km</div>
             </div>
         </div>
 
@@ -76,7 +76,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
             <!-- Left (8/12): Interactive Global Corridor & Shipment Radar -->
-            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                 <div class="p-4 border-b border-slate-100 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
@@ -108,7 +108,7 @@
                                 <button type="button"
                                         id="adminFilterBtn_{{ $fKey }}"
                                         onclick="setAdminMapFilter('{{ $fKey }}')"
-                                        class="admin-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all {{ $fKey === 'all' ? 'bg-brand-sky text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}">
+                                        class="admin-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all {{ $fKey === 'all' ? 'bg-brand-sky text-white shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                                     {{ $fMeta['label'] }} ({{ $fMeta['count'] }})
                                 </button>
                             @endforeach
@@ -120,7 +120,7 @@
             </div>
 
             <!-- Right (4/12): Modal Distribution & Freight Lanes -->
-            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 flex flex-col justify-between">
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
@@ -161,7 +161,7 @@
         <!-- 4. Carrier SLA & Dynamic Trade Corridors (100% Real DB Aggregations) -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <!-- Carrier SLA Reliability -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">{{ __('Carrier SLA & Reliability') }}</h3>
@@ -190,7 +190,7 @@
             </div>
 
             <!-- Top Global Corridors -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">{{ __('Active Trade Corridors') }}</h3>
@@ -224,7 +224,7 @@
         </div>
 
         <!-- 5. Recent Shipments Activity -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900">{{ __('Recent Shipments Activity') }}</h3>
@@ -338,7 +338,7 @@
             document.querySelectorAll('.admin-filter-pill').forEach((btn) => {
                 const active = btn.id === 'adminFilterBtn_' + filterKey;
                 btn.className = active
-                    ? 'admin-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all bg-brand-sky text-white shadow-2xs'
+                    ? 'admin-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all bg-brand-sky text-white shadow-sm'
                     : 'admin-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-600 hover:text-slate-900';
             });
         };

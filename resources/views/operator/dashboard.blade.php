@@ -6,21 +6,21 @@
     <div class="space-y-6">
 
         <!-- 1. Operator Header & Primary Dispatch Action -->
-        <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white p-6 rounded-2xl border border-white/15 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/15 text-white border border-white/30 font-mono mb-2">
+                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-teal-50 text-teal-700 border border-teal-200 font-mono mb-2">
                     {{ __('OPERATIONS DESK') }} • {{ __('UTC Synchronized') }}
                 </div>
-                <h2 class="text-2xl font-extrabold tracking-tight text-white">{{ __('Logistics Operations & Dispatch Cockpit') }}</h2>
-                <p class="text-xs sm:text-sm text-sky-50/90 mt-1">
+                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ __('Logistics Operations & Dispatch Cockpit') }}</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">
                     {{ __('Manage multimodal leg dispatch, verify delivery handovers, and resolve transit exceptions.') }}
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-                <a href="{{ route('tracking.index') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all">
+                <a href="{{ route('tracking.index') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                     {{ __('Tracking Console') }}
                 </a>
-                <a href="{{ route('shipments.create') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-sky-50 text-[#0284C7] shadow-sm transition-all">
+                <a href="{{ route('shipments.create') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white shadow-sm transition-all">
                     + {{ __('New Freight') }}
                 </a>
             </div>
@@ -28,33 +28,33 @@
 
         <!-- 2. Operational KPI Grid -->
         <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ __('In Transit') }}</div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ __('In Transit') }}</div>
                 <div class="text-2xl font-black text-brand-sky font-mono mt-1">{{ $stats['in_transit'] }}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">{{ $stats['total_shipments'] }} {{ __('Total Registered') }}</div>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-teal-200 bg-teal-50/20 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-teal-800">{{ __('Delivered') }}</div>
+            <div class="bg-white p-5 rounded-2xl border border-teal-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700">{{ __('Delivered') }}</div>
                 <div class="text-2xl font-black text-teal-700 font-mono mt-1">{{ $stats['delivered'] }}</div>
-                <div class="text-[11px] text-teal-700 mt-0.5">{{ __('Completed handovers') }}</div>
+                <div class="text-[11px] text-teal-700/90 mt-0.5">{{ __('Completed handovers') }}</div>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-2xs">
+            <div class="bg-white p-5 rounded-2xl border border-amber-200/90 shadow-sm">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">{{ __('Schedule Delayed') }}</span>
-                    <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[10px] font-bold">{{ $stats['delay_rate'] ?? 0 }}%</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">{{ __('Schedule Delayed') }}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[10px] font-bold">{{ $stats['delay_rate'] ?? 0 }}%</span>
                 </div>
                 <div class="text-2xl font-black text-amber-600 font-mono mt-1">{{ $stats['delayed'] }}</div>
-                <div class="text-[11px] text-amber-700 mt-0.5">{{ __('Delay Rate') }}: {{ $stats['delay_rate'] ?? 0 }}% &bull; {{ __('Requires schedule check') }}</div>
+                <div class="text-[11px] text-amber-700/90 mt-0.5">{{ __('Delay Rate') }}: {{ $stats['delay_rate'] ?? 0 }}% &bull; {{ __('Requires schedule check') }}</div>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-red-200 bg-red-50/20 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-red-800">{{ __('Open Exceptions') }}</div>
+            <div class="bg-white p-5 rounded-2xl border border-red-200/90 shadow-sm">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-red-700">{{ __('Open Exceptions') }}</div>
                 <div class="text-2xl font-black text-red-600 font-mono mt-1">{{ $stats['open_exceptions'] }}</div>
-                <div class="text-[11px] text-red-700 mt-0.5">{{ __('Unresolved disruptions') }}</div>
+                <div class="text-[11px] text-red-700/90 mt-0.5">{{ __('Unresolved disruptions') }}</div>
             </div>
-            <div class="bg-white p-5 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-2xs">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">{{ __('On-Time SLA Rate') }}</div>
+            <div class="bg-white p-5 rounded-2xl border border-emerald-200/90 shadow-sm col-span-2 md:col-span-1">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">{{ __('On-Time SLA Rate') }}</div>
                 <div class="text-2xl font-black text-emerald-600 font-mono mt-1">{{ $stats['on_time_rate'] }}%</div>
-                <div class="text-[11px] text-emerald-700 mt-0.5">{{ __('Target') }}: &ge; 90%</div>
+                <div class="text-[11px] text-emerald-700/90 mt-0.5">{{ __('Target') }}: &ge; 90%</div>
             </div>
         </div>
 
@@ -62,7 +62,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
             <!-- Left Map Canvas -->
-            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                 <div class="p-4 border-b border-slate-100 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-bold text-slate-900">{{ __('Live Fleet Corridor & Exception Radar') }}</h3>
@@ -83,7 +83,7 @@
                                 <button type="button"
                                         id="opFilterBtn_{{ $fKey }}"
                                         onclick="setOperatorMapFilter('{{ $fKey }}')"
-                                        class="op-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all {{ $fKey === 'all' ? 'bg-brand-sky text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900' }}">
+                                        class="op-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all {{ $fKey === 'all' ? 'bg-brand-sky text-white shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                                     {{ $fMeta['label'] }} ({{ $fMeta['count'] }})
                                 </button>
                             @endforeach
@@ -95,7 +95,7 @@
             </div>
 
             <!-- Right Priority Queue Panel -->
-            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col h-[690px]">
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[690px]">
                 <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">{{ __('Actionable Queues') }}</h3>
@@ -159,7 +159,7 @@
 
         <!-- 4. Fleet Status Chart & Carrier Delay Rates + Recent Shipments -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900">{{ __('Fleet Status Distribution') }}</h3>
                     <p class="text-[11px] text-slate-500">{{ __('Live database volume across operational stages') }}</p>
@@ -189,7 +189,7 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                     <h3 class="text-sm font-bold text-slate-900">{{ __('Active Freight Dispatches') }}</h3>
                     <a href="{{ route('shipments.index') }}" class="text-xs font-bold text-brand-sky hover:underline">{{ __('All Shipments') }} &rarr;</a>
@@ -285,7 +285,7 @@
             document.querySelectorAll('.op-filter-pill').forEach((btn) => {
                 const active = btn.id === 'opFilterBtn_' + filterKey;
                 btn.className = active
-                    ? 'op-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all bg-brand-sky text-white shadow-2xs'
+                    ? 'op-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all bg-brand-sky text-white shadow-sm'
                     : 'op-filter-pill cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-600 hover:text-slate-900';
             });
         };

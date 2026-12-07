@@ -52,12 +52,12 @@
             </div>
 
             <!-- Fast Action / Refresh -->
-            <div class="flex items-center gap-3">
-                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs">
+            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm cursor-pointer">
                     <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     {{ __('Print Consignment') }}
                 </button>
-                <a href="{{ route('track.show', $shipment->tracking_number) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-sky text-white hover:bg-sky-700 transition-colors shadow-2xs">
+                <a href="{{ route('track.show', $shipment->tracking_number) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-sky text-white hover:bg-sky-700 transition-colors shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     {{ __('Refresh Milestones') }}
                 </a>
@@ -68,7 +68,7 @@
         @if($shipment->activeExceptions->count() > 0)
             <div class="mt-6 space-y-3">
                 @foreach($shipment->activeExceptions as $exception)
-                    <div class="p-4 rounded-xl border {{ $exception->severity === 'critical' ? 'bg-red-50 border-red-300 text-red-900' : 'bg-amber-50 border-amber-300 text-amber-900' }} flex items-start gap-3 shadow-xs">
+                    <div class="p-4 rounded-xl border {{ $exception->severity === 'critical' ? 'bg-red-50 border-red-300 text-red-900' : 'bg-amber-50 border-amber-300 text-amber-900' }} flex items-start gap-3 shadow-sm">
                         <svg class="w-5 h-5 shrink-0 mt-0.5 {{ $exception->severity === 'critical' ? 'text-red-600' : 'text-amber-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                         <div class="flex-1">
                             <div class="flex items-center justify-between">
@@ -97,7 +97,7 @@
         <!-- Key Metrics Cards Grid -->
         <div class="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
             <!-- Card 1: Estimated Delivery -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Estimated Arrival (ETA)') }}</div>
                 <div class="text-base sm:text-lg font-bold text-slate-900">
                     {{ $shipment->eta ? $shipment->eta->format('M d, Y H:i') . ' UTC' : __('Pending Schedule') }}
@@ -112,7 +112,7 @@
             </div>
 
             <!-- Card 2: Service Level & Destination -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Service Level Agreement') }}</div>
                 <div class="text-base sm:text-lg font-bold text-brand-sky">
                     {{ __($shipment->serviceLevel->name) }}
@@ -128,7 +128,7 @@
             </div>
 
             <!-- Card 3: Cargo Payload -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">{{ __('Cargo Specifications') }}</div>
                 <div class="text-base sm:text-lg font-bold text-slate-900">
                     {{ $shipment->formattedWeightSummary() }}
@@ -142,7 +142,7 @@
             </div>
 
             <!-- Card 4: Estimated Carbon Footprint -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-white to-emerald-50/40 shadow-2xs">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-white to-emerald-50/40 shadow-sm">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-1 flex items-center gap-1">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     {{ __('Estimated Carbon (CO₂e)') }}
@@ -180,17 +180,17 @@
         @endif
 
         <!-- Interactive Map Section -->
-        <div class="mt-8 bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs">
+        <div class="mt-8 bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm">
             <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <svg class="w-5 h-5 text-brand-sky" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
                     <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">{{ __('Multimodal Journey Route Map') }}</h2>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="window._pubTrackingMap?.fitWorld()" class="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition-colors">
+                    <button type="button" onclick="window._pubTrackingMap?.fitWorld()" class="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-sm transition-colors">
                         {{ __('Entire World') }}
                     </button>
-                    <button type="button" onclick="window._pubTrackingMap?.fitAll()" class="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-brand-sky border border-sky-200 shadow-2xs transition-colors">
+                    <button type="button" onclick="window._pubTrackingMap?.fitAll()" class="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-brand-sky border border-sky-200 shadow-sm transition-colors">
                         {{ __('Focus Route') }}
                     </button>
                 </div>
@@ -206,7 +206,7 @@
             <div class="lg:col-span-2 space-y-8">
                 
                 <!-- Section A: Transport Legs Journey -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
                     <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
                         <svg class="w-4 h-4 text-brand-sky" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                         {{ __('Transport Legs Sequence (:count Segments)', ['count' => $shipment->transportLegs->count()]) }}
@@ -262,7 +262,7 @@
                 </div>
 
                 <!-- Section B: Tracking Events Timeline -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
                     <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-6 flex items-center gap-2">
                         <svg class="w-4 h-4 text-brand-sky" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         {{ __('Milestone Chronology & Tracking History') }}
@@ -281,36 +281,36 @@
 
                 <!-- Live Weather Card (Open-Meteo Integration) -->
                 @if($weatherData)
-                    <div class="bg-gradient-to-br from-[#0284C7] via-[#0891B2] to-[#0D9488] text-white p-6 rounded-2xl shadow-md border border-white/20">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-sky-200/80">
                         <div class="flex items-center justify-between mb-4">
-                            <span class="text-xs font-semibold text-sky-100 uppercase tracking-wider flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                            <span class="text-xs font-bold text-brand-sky uppercase tracking-wider flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                                 {{ __('Live Weather Radar') }}
                             </span>
-                            <span class="text-[10px] text-sky-100/85 font-mono">{{ $weatherData['source'] }}</span>
+                            <span class="text-[10px] text-slate-500 font-mono bg-slate-100 px-2 py-0.5 rounded-full">{{ $weatherData['source'] }}</span>
                         </div>
 
                         <div class="flex items-center justify-between">
                             <div>
-                                <div class="text-2xl font-bold text-white">{{ $weatherData['temperature_c'] }}&deg;C</div>
-                                <div class="text-xs text-sky-50 font-medium">{{ __($weatherData['condition']) }}</div>
+                                <div class="text-2xl font-black text-slate-900 font-mono">{{ $weatherData['temperature_c'] }}&deg;C</div>
+                                <div class="text-xs text-brand-sky font-semibold">{{ __($weatherData['condition']) }}</div>
                             </div>
-                            <div class="text-right text-xs text-sky-50">
-                                <div>{{ __('Wind:') }} {{ $weatherData['wind_speed_kmh'] }} km/h</div>
-                                <div class="mt-0.5 text-[11px] text-sky-100/85">{{ $weatherData['location_name'] }}</div>
+                            <div class="text-right text-xs text-slate-600">
+                                <div class="font-medium">{{ __('Wind:') }} <span class="font-mono font-semibold text-slate-800">{{ $weatherData['wind_speed_kmh'] }} km/h</span></div>
+                                <div class="mt-0.5 text-[11px] text-slate-500">{{ $weatherData['location_name'] }}</div>
                             </div>
                         </div>
 
-                        <div class="mt-4 pt-3 border-t border-white/20 text-xs {{ $weatherData['is_adverse'] ? 'text-amber-200 font-semibold' : 'text-emerald-100' }} space-y-1">
+                        <div class="mt-4 pt-3 border-t border-slate-100 text-xs {{ $weatherData['is_adverse'] ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-medium' }} space-y-1">
                             <div>{{ __($weatherData['disruption_risk']) }}</div>
-                            <div class="text-[10px] text-sky-100/80 font-normal">{{ __('Weather telemetry is observational only and does not guarantee automated delay status.') }}</div>
+                            <div class="text-[10px] text-slate-400 font-normal">{{ __('Weather telemetry is observational only and does not guarantee automated delay status.') }}</div>
                         </div>
                     </div>
                 @endif
 
                 <!-- Delivery Proof & Handover Verification Card (If Delivered) -->
                 @if($shipment->isDelivered())
-                    <div class="bg-emerald-50 border border-emerald-300 p-6 rounded-2xl shadow-xs">
+                    <div class="bg-emerald-50 border border-emerald-300 p-6 rounded-2xl shadow-sm">
                         <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm uppercase tracking-wider mb-3">
                             <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             {{ __('Official Delivery Fulfilled') }}
@@ -337,7 +337,7 @@
                 @endif
 
                 <!-- Carbon Accounting Methodology Card -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                     <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                         <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         {{ __('Carbon Accounting Methodology') }}
@@ -354,7 +354,7 @@
                 </div>
 
                 <!-- Shipper & Consignee Summary (Masked on Unauthenticated Public Portal) -->
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs text-xs space-y-4">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm text-xs space-y-4">
                     <div>
                         <div class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">{{ __('Shipper / Originator') }}</div>
                         <div class="font-bold text-slate-900 text-sm mt-0.5">{{ \App\Models\Shipment::maskPartyLabel($shipment->sender_business_name) }}</div>

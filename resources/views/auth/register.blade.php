@@ -1,6 +1,6 @@
 <x-guest-layout title="{{ __('Create Customer Account — EcoHorizon Global') }}">
-    <div class="min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-md w-full space-y-6 bg-white p-8 sm:p-10 rounded-2xl border border-slate-200/80 shadow-xl shadow-slate-200/50">
+    <div class="min-h-[calc(100vh-140px)] flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-md w-full space-y-6 bg-white p-6 sm:p-10 rounded-3xl border border-slate-200/90 shadow-lg shadow-slate-200/50">
             <!-- Header -->
             <div class="text-center">
                 <a href="{{ route('home') }}" class="inline-block mb-3">
@@ -64,7 +64,7 @@
                     <label for="phone_local" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">{{ __('Phone Number') }}</label>
                     <div class="flex gap-1.5">
                         <select name="phone_country_code" x-model="code"
-                                class="w-40 px-2 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-sky font-medium truncate">
+                                class="w-32 sm:w-40 px-2 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-sky font-medium truncate">
                             <x-phone-country-options :selected="old('phone_country_code', '+62')" />
                         </select>
                         <input id="phone_local"
