@@ -27,6 +27,20 @@
       "name": "1. Core REST API Endpoints (/api/...)",
       "item": [
         {
+          "name": "System - Health Check",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
           "name": "Auth - Register Customer",
           "event": [
             {
