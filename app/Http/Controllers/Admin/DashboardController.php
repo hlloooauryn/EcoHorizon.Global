@@ -105,7 +105,10 @@ class DashboardController extends Controller
             'land_co2e' => round($landCo2e / 1000, 1),
         ];
 
+        $booked = Shipment::whereIn('current_status', ['CREATED', 'BOOKED'])->count();
+
         $statusCounts = [
+            'booked' => $booked,
             'in_transit' => $inTransit,
             'delivered' => $delivered,
             'delayed' => $delayed,

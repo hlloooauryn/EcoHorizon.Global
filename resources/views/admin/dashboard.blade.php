@@ -3,35 +3,35 @@
         {{ __('Control Tower') }}
     </x-slot:header>
 
-    <div class="space-y-6">
+    <div class="space-y-4">
 
         <!-- 1. Administrator Control Tower Header & Governance Links -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                 <div>
-                    <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-50 text-brand-sky border border-sky-200 font-mono mb-2">
+                    <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-50 text-brand-sky border border-sky-200 font-mono mb-1.5">
                         {{ __('ADMIN CONTROL TOWER') }}
                     </div>
-                    <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ __('System Executive Overview') }}</h2>
-                    <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">{{ __('System Executive Overview') }}</h2>
+                    <p class="text-xs text-slate-600 mt-0.5">
                         {{ __('Global network visibility, master data governance, carrier SLA monitoring, and verified GLEC carbon accounting.') }}
                     </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="{{ route('admin.users.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
+                    <a href="{{ route('admin.users.index') }}" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                         {{ __('Users') }} ({{ number_format($stats['total_users']) }})
                     </a>
-                    <a href="{{ route('admin.carriers.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
+                    <a href="{{ route('admin.carriers.index') }}" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                         {{ __('Carriers') }} ({{ number_format($stats['total_carriers']) }})
                     </a>
-                    <a href="{{ route('admin.locations.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
+                    <a href="{{ route('admin.locations.index') }}" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                         {{ __('Locations') }} ({{ number_format($stats['total_locations']) }})
                     </a>
-                    <a href="{{ route('admin.delay-thresholds.edit') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
+                    <a href="{{ route('admin.delay-thresholds.edit') }}" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all">
                         {{ __('Delay Thresholds') }}
                     </a>
-                    <a href="{{ route('admin.audit-logs.index') }}" class="px-3 py-2 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white shadow-sm transition-all">
+                    <a href="{{ route('admin.audit-logs.index') }}" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-sky hover:bg-sky-700 text-white shadow-sm transition-all">
                         {{ __('Audit Trail Logs') }}
                     </a>
                 </div>
@@ -39,45 +39,161 @@
         </div>
 
         <!-- 2. Executive KPI Row -->
-        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-sm">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ __('Total Shipments') }}</div>
-                <div class="text-2xl font-black text-slate-900 font-mono mt-1">{{ number_format($stats['total_shipments']) }}</div>
+                <div class="text-xl sm:text-2xl font-black text-slate-900 font-mono mt-1">{{ number_format($stats['total_shipments']) }}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">{{ $stats['delivered'] }} {{ __('Delivered') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-sm">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ __('In Transit') }}</div>
-                <div class="text-2xl font-black text-brand-sky font-mono mt-1">{{ number_format($stats['in_transit']) }}</div>
+                <div class="text-xl sm:text-2xl font-black text-brand-sky font-mono mt-1">{{ number_format($stats['in_transit']) }}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">{{ __('Active legs moving') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-amber-200/90 shadow-sm">
+            <div class="bg-white p-3.5 rounded-2xl border border-amber-200/90 shadow-sm">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">{{ __('Delayed') }}</div>
-                <div class="text-2xl font-black text-amber-600 font-mono mt-1">{{ number_format($stats['delayed']) }}</div>
+                <div class="text-xl sm:text-2xl font-black text-amber-600 font-mono mt-1">{{ number_format($stats['delayed']) }}</div>
                 <div class="text-[11px] text-amber-700/90 mt-0.5">{{ __('Schedule deviations') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-red-200/90 shadow-sm">
+            <div class="bg-white p-3.5 rounded-2xl border border-red-200/90 shadow-sm">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-red-700">{{ __('Open Exceptions') }}</div>
-                <div class="text-2xl font-black text-red-600 font-mono mt-1">{{ number_format($stats['open_exceptions']) }}</div>
+                <div class="text-xl sm:text-2xl font-black text-red-600 font-mono mt-1">{{ number_format($stats['open_exceptions']) }}</div>
                 <div class="text-[11px] text-red-700/90 mt-0.5">{{ __('Unresolved incidents') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-emerald-200/90 shadow-sm">
+            <div class="bg-white p-3.5 rounded-2xl border border-emerald-200/90 shadow-sm">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">{{ __('On-Time Adherence') }}</div>
-                <div class="text-2xl font-black text-emerald-600 font-mono mt-1">{{ $stats['on_time_rate'] }}%</div>
+                <div class="text-xl sm:text-2xl font-black text-emerald-600 font-mono mt-1">{{ $stats['on_time_rate'] }}%</div>
                 <div class="text-[11px] text-emerald-700/90 mt-0.5">{{ __('SLA Compliance Rate') }}</div>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-teal-200/90 shadow-sm">
+            <div class="bg-white p-3.5 rounded-2xl border border-teal-200/90 shadow-sm">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700">{{ __('Total CO₂e Emissions') }}</div>
-                <div class="text-2xl font-black text-teal-700 font-mono mt-1">{{ number_format($stats['total_co2e_tonnes'], 1) }} <span class="text-xs font-normal">t</span></div>
+                <div class="text-xl sm:text-2xl font-black text-teal-700 font-mono mt-1">{{ number_format($stats['total_co2e_tonnes'], 1) }} <span class="text-xs font-normal">t</span></div>
                 <div class="text-[11px] text-teal-700/90 mt-0.5">{{ number_format($stats['total_distance_km']) }} km</div>
             </div>
         </div>
 
-        <!-- 3. Primary Radar Map & Modal Distribution Chart -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- 3. Integrated Analytics Row (3 Columns: Bar Chart + Doughnut Chart + Carrier SLA) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
 
-            <!-- Left (8/12): Interactive Global Corridor & Shipment Radar -->
+            <!-- Left Column: Bar Chart (Shipment Status Distribution) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">{{ __('Shipment Status Distribution') }}</h3>
+                        <p class="text-[11px] text-slate-500">{{ __('Booked, In Transit, Delayed, Exception & Delivered') }}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-sky-50 text-brand-sky border border-sky-200">
+                        {{ $stats['total_shipments'] }} {{ __('Total') }}
+                    </span>
+                </div>
+
+                <div class="h-52 my-3 relative">
+                    <canvas id="globalStatusBarChart"></canvas>
+                </div>
+
+                <div class="grid grid-cols-5 gap-1.5 pt-2 border-t border-slate-100 text-center text-[10px]">
+                    <div class="p-1.5 rounded-lg bg-slate-50 border border-slate-200/70">
+                        <div class="font-bold text-slate-500 truncate">{{ __('Booked') }}</div>
+                        <div class="font-mono font-black text-slate-700 text-xs mt-0.5">{{ $statusCounts['booked'] }}</div>
+                    </div>
+                    <div class="p-1.5 rounded-lg bg-sky-50/70 border border-sky-200/70">
+                        <div class="font-bold text-brand-sky truncate">{{ __('Transit') }}</div>
+                        <div class="font-mono font-black text-brand-sky text-xs mt-0.5">{{ $statusCounts['in_transit'] }}</div>
+                    </div>
+                    <div class="p-1.5 rounded-lg bg-amber-50/70 border border-amber-200/70">
+                        <div class="font-bold text-amber-700 truncate">{{ __('Delayed') }}</div>
+                        <div class="font-mono font-black text-amber-600 text-xs mt-0.5">{{ $statusCounts['delayed'] }}</div>
+                    </div>
+                    <div class="p-1.5 rounded-lg bg-red-50/70 border border-red-200/70">
+                        <div class="font-bold text-red-700 truncate">{{ __('Exception') }}</div>
+                        <div class="font-mono font-black text-red-600 text-xs mt-0.5">{{ $statusCounts['open_exceptions'] }}</div>
+                    </div>
+                    <div class="p-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200/70">
+                        <div class="font-bold text-emerald-700 truncate">{{ __('Delivered') }}</div>
+                        <div class="font-mono font-black text-emerald-600 text-xs mt-0.5">{{ $statusCounts['delivered'] }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Column: Doughnut Chart (Modal Distribution & Freight Lanes) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">{{ __('Modal Distribution & Freight Lanes') }}</h3>
+                        <p class="text-[11px] text-slate-500">{{ __('Fleet Status & Modal Share') }}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-slate-100 text-slate-700">
+                        {{ $totalModalLegs }} {{ __('Legs') }}
+                    </span>
+                </div>
+
+                <div class="h-44 my-3 flex items-center justify-center relative">
+                    <canvas id="modalShareDonutChart"></canvas>
+                </div>
+
+                <div class="space-y-1.5">
+                    @foreach($modalDistribution as $mKey => $mData)
+                        <div class="px-2.5 py-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ $mData['color'] }}"></span>
+                                <span class="font-bold text-slate-800">{{ __($mData['label']) }}</span>
+                                <span class="text-[10px] text-slate-500 hidden sm:inline">({{ number_format($mData['distance_km']) }} km)</span>
+                            </div>
+                            <div class="font-mono text-right">
+                                <span class="font-extrabold text-slate-900">{{ $mData['percentage'] }}%</span>
+                                <span class="text-[10px] text-slate-500 ml-1">{{ $mData['count'] }} {{ __('Legs') }}</span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- Right Column: Carrier SLA & Reliability -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">{{ __('Carrier SLA & Reliability') }}</h3>
+                            <p class="text-[11px] text-slate-500">{{ __('Calculated from active transport leg schedules') }}</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-slate-100 text-slate-700 shrink-0">
+                            {{ $carrierStats->count() }} {{ __('Partners') }}
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        @forelse($carrierStats as $c)
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs gap-2">
+                                    <div class="font-bold text-slate-800 truncate">{{ $c['name'] }}</div>
+                                    <div class="font-mono font-bold shrink-0 text-[11px] {{ $c['sla'] >= 90 ? 'text-emerald-600' : 'text-amber-600' }}">
+                                        {{ $c['sla'] }}% ({{ $c['count'] }} {{ __('Legs') }})
+                                    </div>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all" style="width: {{ $c['sla'] }}%; background: {{ $c['color'] }}"></div>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="py-8 text-center text-xs text-slate-400">{{ __('No carrier legs recorded yet.') }}</div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div class="pt-2 mt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>{{ __('SLA Target Threshold') }}</span>
+                    <span class="font-mono font-bold text-emerald-600">&ge; 90% {{ __('On-Time') }}</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 4. Compact Radar Map (8/12) + Active Trade Corridors (4/12) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+            <!-- Left (8/12): Compact Interactive Global Corridor & Shipment Radar -->
             <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-                <div class="p-4 border-b border-slate-100 space-y-3">
+                <div class="p-3.5 border-b border-slate-100 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-brand-sky animate-ping"></span>
@@ -116,116 +232,49 @@
                     </div>
                 </div>
 
-                <x-corridor-map mapId="dashboardMap" heightClass="h-[520px]" prefix="adminMap" />
+                <x-corridor-map mapId="dashboardMap" heightClass="h-[380px]" prefix="adminMap" />
             </div>
 
-            <!-- Right (4/12): Modal Distribution & Freight Lanes -->
-            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+            <!-- Right (4/12): Active Trade Corridors -->
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
                         <div>
-                            <h3 class="text-sm font-bold text-slate-900">{{ __('Modal Distribution & Freight Lanes') }}</h3>
-                            <p class="text-[11px] text-slate-500">{{ __('Fleet Status & Modal Share') }}</p>
+                            <h3 class="text-sm font-bold text-slate-900">{{ __('Active Trade Corridors') }}</h3>
+                            <p class="text-[11px] text-slate-500">{{ __('Aggregated from verified consignments') }}</p>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-slate-100 text-slate-700">
-                            {{ $totalModalLegs }} {{ __('Legs') }}
-                        </span>
+                        <span class="text-xs font-mono font-bold text-slate-500">{{ $corridors->count() }} {{ __('Lanes') }}</span>
                     </div>
 
-                    <div class="h-52 my-4 flex items-center justify-center relative">
-                        <canvas id="modalShareDonutChart"></canvas>
-                    </div>
-                </div>
-
-                <div class="space-y-2.5">
-                    @foreach($modalDistribution as $mKey => $mData)
-                        <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between text-xs">
-                            <div class="flex items-center gap-2.5">
-                                <span class="w-3 h-3 rounded-full" style="background: {{ $mData['color'] }}"></span>
-                                <div>
-                                    <div class="font-bold text-slate-800">{{ __($mData['label']) }}</div>
-                                    <div class="text-[11px] text-slate-500">{{ number_format($mData['distance_km']) }} km</div>
+                    <div class="space-y-2.5">
+                        @forelse($corridors as $cor)
+                            <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between gap-3 text-xs">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">{{ $cor['name'] }}</div>
+                                    <div class="text-[11px] text-slate-500 truncate">{{ $cor['origin'] }} &rarr; {{ $cor['destination'] }}</div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                                        {{ $cor['status_color'] === 'red' ? 'bg-red-100 text-red-700' : ($cor['status_color'] === 'amber' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700') }}">
+                                        {{ __($cor['status']) }}
+                                    </span>
+                                    <div class="text-[11px] font-mono text-slate-600 mt-1">
+                                        {{ $cor['active_shipments'] }} {{ __('Shipments') }} &bull; {{ $cor['on_time_pct'] }}%
+                                    </div>
                                 </div>
                             </div>
-                            <div class="text-right font-mono">
-                                <div class="font-extrabold text-slate-900">{{ $mData['percentage'] }}%</div>
-                                <div class="text-[10px] text-slate-500">{{ $mData['count'] }} {{ __('Legs') }}</div>
-                            </div>
-                        </div>
-                    @endforeach
+                        @empty
+                            <div class="py-8 text-center text-xs text-slate-400">{{ __('No active corridors recorded.') }}</div>
+                        @endforelse
+                    </div>
                 </div>
             </div>
 
-        </div>
-
-        <!-- 4. Carrier SLA & Dynamic Trade Corridors (100% Real DB Aggregations) -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Carrier SLA Reliability -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900">{{ __('Carrier SLA & Reliability') }}</h3>
-                        <p class="text-[11px] text-slate-500">{{ __('Calculated dynamically from active transport leg schedules') }}</p>
-                    </div>
-                    <span class="text-xs font-mono font-bold text-slate-500">{{ $carrierStats->count() }} {{ __('Global Partners') }}</span>
-                </div>
-
-                <div class="space-y-3">
-                    @forelse($carrierStats as $c)
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between text-xs">
-                                <div class="font-bold text-slate-800 truncate">{{ $c['name'] }}</div>
-                                <div class="font-mono font-bold {{ $c['sla'] >= 90 ? 'text-emerald-600' : 'text-amber-600' }}">
-                                    {{ $c['sla'] }}% ({{ $c['count'] }} {{ __('Legs') }})
-                                </div>
-                            </div>
-                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full rounded-full transition-all" style="width: {{ $c['sla'] }}%; background: {{ $c['color'] }}"></div>
-                            </div>
-                        </div>
-                    @empty
-                        <div class="py-6 text-center text-xs text-slate-400">{{ __('No carrier legs recorded yet.') }}</div>
-                    @endforelse
-                </div>
-            </div>
-
-            <!-- Top Global Corridors -->
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900">{{ __('Active Trade Corridors') }}</h3>
-                        <p class="text-[11px] text-slate-500">{{ __('Aggregated from verified consignments and exception telemetry') }}</p>
-                    </div>
-                    <span class="text-xs font-mono font-bold text-slate-500">{{ $corridors->count() }} {{ __('Lanes') }}</span>
-                </div>
-
-                <div class="space-y-2.5">
-                    @forelse($corridors as $cor)
-                        <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between gap-3 text-xs">
-                            <div class="min-w-0">
-                                <div class="font-bold text-slate-900 truncate">{{ $cor['name'] }}</div>
-                                <div class="text-[11px] text-slate-500 truncate">{{ $cor['origin'] }} &rarr; {{ $cor['destination'] }}</div>
-                            </div>
-                            <div class="text-right shrink-0">
-                                <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
-                                    {{ $cor['status_color'] === 'red' ? 'bg-red-100 text-red-700' : ($cor['status_color'] === 'amber' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700') }}">
-                                    {{ __($cor['status']) }}
-                                </span>
-                                <div class="text-[11px] font-mono text-slate-600 mt-1">
-                                    {{ $cor['active_shipments'] }} {{ __('Shipments') }} &bull; {{ $cor['on_time_pct'] }}%
-                                </div>
-                            </div>
-                        </div>
-                    @empty
-                        <div class="py-6 text-center text-xs text-slate-400">{{ __('No active corridors recorded.') }}</div>
-                    @endforelse
-                </div>
-            </div>
         </div>
 
         <!-- 5. Recent Shipments Activity -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900">{{ __('Recent Shipments Activity') }}</h3>
                     <p class="text-[11px] text-slate-500">{{ __('Click any consignment to focus its corridor directly on the global radar') }}</p>
@@ -305,6 +354,54 @@
             }
 
             if (typeof Chart !== 'undefined') {
+                // 1. Bar Chart: Shipment Status Distribution
+                const statusBarEl = document.getElementById('globalStatusBarChart');
+                if (statusBarEl) {
+                    new Chart(statusBarEl, {
+                        type: 'bar',
+                        data: {
+                            labels: [
+                                @json(__('Booked')),
+                                @json(__('In Transit')),
+                                @json(__('Delayed')),
+                                @json(__('Exception')),
+                                @json(__('Delivered')),
+                            ],
+                            datasets: [{
+                                label: @json(__('Shipments')),
+                                data: [
+                                    {{ $statusCounts['booked'] }},
+                                    {{ $statusCounts['in_transit'] }},
+                                    {{ $statusCounts['delayed'] }},
+                                    {{ $statusCounts['open_exceptions'] }},
+                                    {{ $statusCounts['delivered'] }},
+                                ],
+                                backgroundColor: ['#64748B', '#0284C7', '#F59E0B', '#EF4444', '#10B981'],
+                                borderRadius: 8,
+                                borderSkipped: false,
+                                barThickness: 28,
+                            }],
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: { precision: 0, font: { size: 10 } },
+                                    grid: { color: '#F1F5F9' },
+                                },
+                                x: {
+                                    ticks: { font: { size: 10 } },
+                                    grid: { display: false },
+                                },
+                            },
+                        },
+                    });
+                }
+
+                // 2. Doughnut Chart: Modal Distribution
                 const donutEl = document.getElementById('modalShareDonutChart');
                 if (donutEl) {
                     new Chart(donutEl, {
@@ -315,15 +412,15 @@
                                 data: [{{ $stats['sea_legs'] }}, {{ $stats['air_legs'] }}, {{ $stats['land_legs'] }}],
                                 backgroundColor: ['#0284C7', '#6366F1', '#10B981'],
                                 borderWidth: 2,
-                                borderColor: '#FFFFFF'
-                            }]
+                                borderColor: '#FFFFFF',
+                            }],
                         },
                         options: {
                             responsive: true,
                             maintainAspectRatio: false,
                             cutout: '66%',
-                            plugins: { legend: { display: false } }
-                        }
+                            plugins: { legend: { display: false } },
+                        },
                     });
                 }
             }
