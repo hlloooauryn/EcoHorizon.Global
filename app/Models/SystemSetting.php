@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -93,6 +94,20 @@ class SystemSetting extends Model
      */
     public static function updateDelayThresholds(array $values, ?int $actorId = null): array
     {
+        if (!Schema::hasTable('system_settings')) {
+            Schema::create('system_settings', function (Blueprint $table) {
+                $table->id();
+                $table->string('key', 100)->unique();
+                $table->text('value')->nullable();
+                $table->string('type', 30)->default('integer');
+                $table->string('group', 60)->default('delay_thresholds')->index();
+                $table->string('label', 150);
+                $table->text('description')->nullable();
+                $table->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamps();
+            });
+        }
+
         $old = self::delayThresholds();
         $meta = [
             'delay_grace_hours' => [

@@ -7,17 +7,27 @@ use App\Models\AuditLog;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Throwable;
 
 class DelayThresholdController extends Controller
 {
     public function edit(): View
     {
         $thresholds = SystemSetting::delayThresholds();
-        $settings = SystemSetting::whereIn('key', array_keys($thresholds))
-            ->with('updatedBy:id,name,email')
-            ->get()
-            ->keyBy('key');
+        $settings = collect();
+
+        try {
+            if (Schema::hasTable('system_settings')) {
+                $settings = SystemSetting::whereIn('key', array_keys($thresholds))
+                    ->with('updatedBy:id,name,email')
+                    ->get()
+                    ->keyBy('key');
+            }
+        } catch (Throwable) {
+            $settings = collect();
+        }
 
         return view('admin.delay-thresholds.edit', compact('thresholds', 'settings'));
     }
